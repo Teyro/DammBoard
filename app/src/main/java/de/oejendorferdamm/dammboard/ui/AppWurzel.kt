@@ -376,7 +376,11 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                     val nc = de.oejendorferdamm.dammboard.data.Nextcloud
                     val schule = nc.schule(app, board)
                     when {
-                        schule != null && nc.lese(app).an -> nc.hochladenSchule(app, schule, seiten, b, h, fach, datum, stunde).isSuccess
+                        // erst ins Gedächtnis (übersteht Schließen, Neustart, Netzausfall), dann hochladen und auf dem Server prüfen
+                        schule != null && nc.lese(app).an -> {
+                            de.oejendorferdamm.dammboard.data.Hochladeliste.einreihen(app, board, fach, datum.toString(), stunde, nc.rendern(app, seiten, b, h))
+                            nc.abarbeiten(app) == 0
+                        }
                         nc.lese(app).bereit -> nc.hochladen(app, datei, board, fach).isSuccess
                         else -> true // keine Cloud eingerichtet: lokal abgelegt genügt
                     }
@@ -428,6 +432,10 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
             // Zugang über DammTable (Abfrage bei einer anderen App) nicht auf dem Hauptfaden – sonst ruckelt die Tafel
             val sch = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { de.oejendorferdamm.dammboard.data.Nextcloud.schule(app, ablageOrdnerAktuell.value) }
             if (sch != null && vc.faellig(app, sch, ablageOrdnerAktuell.value)) scope.launch { try { vc.auffrischen(app, sch) } catch (_: Throwable) {} }
+            // Gedächtnis: liegen gebliebene Tafeln erneut hochladen (jeder Auftrag wartet nach Fehlern 1, 2, 4 … 60 Minuten)
+            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                try { if (de.oejendorferdamm.dammboard.data.Hochladeliste.offen(app) > 0) hochladeStand = if (de.oejendorferdamm.dammboard.data.Nextcloud.abarbeiten(app) == 0) 1 else 2 } catch (_: Throwable) {}
+            }
             delay(30_000)
         }
     }

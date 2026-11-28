@@ -291,6 +291,22 @@ private fun NextcloudEinstellungen(board: String) {
                 vc.stand(context).let { if (it.isEmpty()) "" else ", zuletzt $it" }, color = Schrift2, fontSize = 12.sp, modifier = Modifier.weight(1f))
             Text("Löschen", color = Akzent, fontSize = 12.sp, modifier = Modifier.clickable { vc.loeschen(context); inhalt = vc.groesse(context) }.padding(8.dp))
         }
+        // Gedächtnis: was noch nicht sicher auf dem Server liegt
+        var wartend by remember { mutableStateOf(de.oejendorferdamm.dammboard.data.Hochladeliste.auftraege(context).map { it.second }) }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(if (wartend.isEmpty()) "Alle Tafeln sind sicher auf dem Server (nach dem Hochladen dort nachgeprüft)."
+                 else "${wartend.size} Tafel(n) warten aufs Hochladen – sie bleiben auf dem Board gemerkt und werden immer wieder versucht" +
+                      wartend.last().fehler.let { if (it.isEmpty()) "." else " (zuletzt: $it)." },
+                color = if (wartend.isEmpty()) Schrift2 else Color(0xFFE8710A), fontSize = 12.sp, modifier = Modifier.weight(1f))
+            if (wartend.isNotEmpty()) Text("Jetzt versuchen", color = Akzent, fontSize = 12.sp, modifier = Modifier.clickable {
+                scope.launch {
+                    meldung = "Lädt hoch …"
+                    val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { nc.abarbeiten(context, alle = true) }
+                    wartend = de.oejendorferdamm.dammboard.data.Hochladeliste.auftraege(context).map { it.second }
+                    meldung = if (n == 0) "Alles hochgeladen und geprüft." else "$n noch offen."
+                }
+            }.padding(8.dp))
+        }
     }
     if (grund != null) Text("Zugänge der Schule: $grund", color = Color(0xFFE8710A), fontSize = 12.sp)
     Text(

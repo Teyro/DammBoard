@@ -18,7 +18,7 @@ object Nextcloud {
     const val STANDARD_BENUTZER = ""
     const val STANDARD_ORDNER = "DammBoard"
     const val VERSTECKT = ".nextcloud.json"
-    /** Normaler Ordner der Nextcloud, über den hochgeladen wird (siehe hochladenSchule) */
+    /** Normaler Ordner der Nextcloud, über den hochgeladen wird (siehe seiteHochladen) */
     const val ZWISCHEN = "DammBoard/.zwischen"
 
     data class Konfig(val server: String, val benutzer: String, val passwort: String, val ordner: String, val an: Boolean) {
@@ -154,36 +154,61 @@ object Nextcloud {
         return "KW %02d (%s–%s)".format(kw, mo.format(f), fr.format(f))
     }
 
+    /** Seiten der Tafel als PNG (volle Größe, je Seite eins) – fürs Gedächtnis (Hochladeliste) */
+    fun rendern(context: Context, seiten: List<de.oejendorferdamm.dammboard.model.SeitenAbbild>, breite: Int, hoehe: Int): List<ByteArray> = seiten.map { seite ->
+        val bild = seite.bild?.let { b -> File(de.oejendorferdamm.dammboard.ui.Arbeitsblaetter.ordner(context), b).takeIf { it.exists() }
+            ?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }?.let { runCatching { it.asImageBitmap() }.getOrNull() } }
+        de.oejendorferdamm.dammboard.ui.canvas.rendereSeite(seite, breite.coerceAtLeast(1), hoehe.coerceAtLeast(1), 1f, bild).let { b ->
+            java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it); b.recycle() }.toByteArray()
+        }
+    }
+
+    /** Dateiname auf dem Server: „2026-11-12 3. Std.png“ (mehrere Seiten: „… Seite 2.png“) */
+    fun dateiname(a: Hochladeliste.Auftrag, i: Int) = a.datum + (a.stunde?.let { " $it. Std" } ?: "") + (if (a.seiten > 1) " Seite ${i + 1}" else "") + ".png"
+
+    /** Zweimal versuchen (kurze Netzaussetzer im Schul-WLAN) */
+    private suspend fun <T> zweimal(f: suspend () -> Result<T>): Result<T> = f().let { if (it.isSuccess) it else { kotlinx.coroutines.delay(3_000); f() } }
+
     /**
-     * Tafel als PNG (volle Größe, je Seite eins) in die Nextcloud der Schule: cleverTouch/<Fach>/Klasse 4c/2026-11-12 3. Std.png.
-     * Ohne Zugänge aus DammTable: die eigene Einrichtung (Ordner/Board/Fach, dort die .dammboard-Datei).
+     * Eine Seite in die Nextcloud der Schule: cleverTouch/<Fach>/Klasse 4c/KW 48 (…)/2026-11-12 3. Std.png – danach auf dem
+     * Server nachsehen, ob sie mit der richtigen Größe angekommen ist. Antwortet der Server beim Auflisten nicht, wird NICHT nach
+     * „Unsortiert“ geladen, sondern später erneut versucht.
      */
-    suspend fun hochladenSchule(context: Context, s: Schule, seiten: List<de.oejendorferdamm.dammboard.model.SeitenAbbild>, breite: Int, hoehe: Int,
-                                fach: String, datum: java.time.LocalDate, stunde: Int?): Result<Unit> {
+    suspend fun seiteHochladen(context: Context, s: Schule, a: Hochladeliste.Auftrag, i: Int, png: ByteArray): Result<Unit> {
         val c = IServClient(IServZugang(davAdresse(s.server, s.benutzer), s.benutzer, s.passwort))
+        val datum = runCatching { java.time.LocalDate.parse(a.datum) }.getOrDefault(java.time.LocalDate.now())
         // Untis-Sicherung bereithalten – mit dem Schul-Ordner-Passwort aus DammTable, falls am Board keins eingetragen ist
         if (s.schulOrdner.isNotBlank()) runCatching { Klassenplaene.untisAktualisieren(context, s.schulOrdner) }
-        val pfad = zielPfad(c, s.pfad, fach, s.klasse, Klassenplaene.untisFach(context, s.klasse, datum, stunde)) + "/" + wochenOrdner(datum)
-        c.ordnerAnlegen(pfad).onFailure { return Result.failure(it) }
-        val name = datum.toString() + (stunde?.let { " $it. Std" } ?: "")
-        seiten.forEachIndexed { i, seite ->
-            val bild = seite.bild?.let { b -> File(de.oejendorferdamm.dammboard.ui.Arbeitsblaetter.ordner(context), b).takeIf { it.exists() }
-                ?.let { android.graphics.BitmapFactory.decodeFile(it.absolutePath) }?.let { runCatching { it.asImageBitmap() }.getOrNull() } }
-            val png = de.oejendorferdamm.dammboard.ui.canvas.rendereSeite(seite, breite.coerceAtLeast(1), hoehe.coerceAtLeast(1), 1f, bild).let { b ->
-                java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it); b.recycle() }.toByteArray()
-            }
-            val ziel = name + (if (seiten.size > 1) " Seite ${i + 1}" else "") + ".png"
-            // „cleverTouch“ ist bei der Schule ein eingebundener Schuldock-Ordner: direktes Hochladen scheitert dort
-            // (Zwischendatei .part wird abgelehnt) – deshalb erst in einen normalen Ordner, dann hineinverschieben
-            val zwischen = ZWISCHEN
-            val tmp = "upload-" + System.currentTimeMillis() + "-" + i + ".png"
-            c.ordnerAnlegen(zwischen)
-            c.hochladen(zwischen, tmp, png, "image/png").onFailure { return Result.failure(it) }
-            c.verschieben(zwischen, tmp, pfad, ziel).onFailure { c.loeschen(zwischen, tmp); return Result.failure(it) }
-        }
-        p(context).edit().putString("status", java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.GERMAN).format(java.util.Date()) + " – $pfad/$name.png").apply()
+        if (s.pfad.contains("{fach}")) zweimal { c.liste(s.pfad.substringBefore("{fach}").trim('/')) }.onFailure { return Result.failure(it) }
+        val pfad = zielPfad(c, s.pfad, a.fach, s.klasse, Klassenplaene.untisFach(context, s.klasse, datum, a.stunde)) + "/" + wochenOrdner(datum)
+        zweimal { c.ordnerAnlegen(pfad) }.onFailure { return Result.failure(it) }
+        val ziel = dateiname(a, i)
+        // „cleverTouch“ ist bei der Schule ein eingebundener Schuldock-Ordner: direktes Hochladen scheitert dort
+        // (Zwischendatei .part wird abgelehnt) – deshalb erst in einen normalen Ordner, dann hineinverschieben
+        val tmp = "upload-" + System.currentTimeMillis() + "-" + i + ".png"
+        zweimal { c.ordnerAnlegen(ZWISCHEN) }
+        zweimal { c.hochladen(ZWISCHEN, tmp, png, "image/png") }.onFailure { return Result.failure(it) }
+        zweimal { c.verschieben(ZWISCHEN, tmp, pfad, ziel) }.onFailure { c.loeschen(ZWISCHEN, tmp); return Result.failure(it) }
+        // Vergleich mit dem Server: Datei da und gleich groß? (Größe unbekannt = da genügt)
+        val da = zweimal { c.liste(pfad) }.getOrNull()?.firstOrNull { it.name.trimEnd('/') == ziel }
+            ?: return Result.failure(java.io.IOException("„$ziel“ fehlt nach dem Hochladen auf dem Server"))
+        // nur sicher zu kurz zählt als Fehler (eingebundene Speicher melden die Größe teils gar nicht)
+        if (da.groesse in 1 until png.size.toLong()) return Result.failure(java.io.IOException("„$ziel“ ist auf dem Server unvollständig (${da.groesse} von ${png.size} Bytes)"))
+        p(context).edit().putString("status", java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.GERMAN).format(java.util.Date()) + " – $pfad/$ziel").apply()
         return Result.success(Unit)
     }
+
+    /** Gemerkte Tafeln hochladen (alle fälligen, mit [alle] auch die, die noch warten sollten); gibt die Zahl der noch offenen zurück */
+    suspend fun abarbeiten(context: Context, alle: Boolean = false): Int {
+        val (_, offen) = Hochladeliste.abarbeiten(context, alle = alle) { a, i, png ->
+            val s = schule(context, a.board) ?: return@abarbeiten Result.failure(IllegalStateException(schuleGrund(context, a.board) ?: "Keine Schul-Zugänge"))
+            seiteHochladen(context, s, a, i, png)
+        }
+        p(context).edit().putInt("offen", offen).apply()
+        return offen
+    }
+
+    fun offen(context: Context) = Hochladeliste.offen(context)
 
     /** Versteckte Datei aus dem Schul-Ordner: füllt leere Felder (und das Passwort, falls dort eins steht) */
     suspend fun ausSchulOrdner(context: Context, schulPasswort: String): Boolean {
