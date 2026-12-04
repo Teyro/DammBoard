@@ -56,6 +56,7 @@ jobs:
           emulator-options: ${{ matrix.api >= 30 && '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim' }}
           script: |
             adb install -r pruef.apk
+            adb shell settings put secure immersive_mode_confirmations confirmed || true
             for i in 1 2 3; do adb shell dumpsys window | grep -q -E "Application Error|Application Not Responding" && adb shell input keyevent KEYCODE_BACK; sleep 2; done
             adb shell input keyevent KEYCODE_HOME; sleep 2
             adb logcat -c || true
