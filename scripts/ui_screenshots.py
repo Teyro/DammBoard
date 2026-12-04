@@ -604,10 +604,15 @@ def ueberraschung_und_ordner():
         "content://com.android.externalstorage.documents/document/primary%3ADocuments%2FDammSync")
     time.sleep(2)
     # seit 26.11 im Menü ☰ unten links (nicht mehr Werkzeugkasten → Extras)
-    if tippe_mitte_von("Menü"):
-        time.sleep(0.8)
-        tippe_text("Tafeln teilen")
+    # nach dem Neustart per am start ist die Oberfläche auf Android 8 manchmal noch nicht bereit → bis zu 3 Versuche
+    for _ in range(3):
         time.sleep(1.5)
+        if tippe_mitte_von("Menü"):
+            time.sleep(1.5)
+            if tippe_text("Tafeln teilen"):
+                time.sleep(1.5)
+                break
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
     screenshot("33a_tafeln_ohne_ordner.png")
     if tippe_text("Ordner wählen …"):
         time.sleep(3)
