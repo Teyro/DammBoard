@@ -67,6 +67,8 @@ private const val UPDATE_PRUEFUNG_VERZOEGERUNG_MS = 10_000L
 
 /** So lange nach der letzten Änderung wird automatisch gesichert. */
 private const val SICHERUNG_VERZOEGERUNG_MS = 1500L
+/** Längste Wartezeit auf den gemeinsamen Ordner (Cloud-Apps hängen bei schlechtem Netz sonst minutenlang) */
+private const val SYNC_FRIST_MS = 20_000L
 
 /** Menüs (Einstellungen, Dateimanager) etwas größer als die Leiste – dort wird mehr gelesen. */
 private const val MENUE_FAKTOR = 1.3f
@@ -132,6 +134,8 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
         }.apply()
     }
     val syncSperre = remember { kotlinx.coroutines.sync.Mutex() }
+    /** Eigene Änderungen noch nicht im Ordner (letzter Versuch gescheitert) */
+    var syncAusstehend by remember { mutableStateOf(false) }
 
     /** Eigene Änderungen in die verbundene Datei schreiben (hat ein anderes Board sie inzwischen geändert: als Kopie). */
     suspend fun syncSchreiben() = syncSperre.withLock {
@@ -140,7 +144,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
         val signatur = tafelState.syncSignatur()
         if (signatur == v.signatur) return@withLock
         val app = context.applicationContext
-        try {
+        try { kotlinx.coroutines.withTimeout(SYNC_FRIST_MS) {
             val uri = android.net.Uri.parse(v.uri)
             val dort = OrdnerSync.stand(app, uri)
             val abbilder = tafelState.seiten.map { it.abbild() }
@@ -157,8 +161,13 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                 val (neu, stand) = OrdnerSync.speichere(app, baum, v.name, abbilder, aktiv, uri)
                 verbindungMerken(v.copy(uri = neu.toString(), stand = stand, signatur = signatur))
             }
-        } catch (e: Exception) {
-            // Ordner gerade nicht erreichbar (Netz weg …): beim nächsten Mal wieder versuchen.
+            de.oejendorferdamm.dammboard.data.SyncProtokoll.eintragen(app, "Speichern", true, v.name)
+            syncAusstehend = false
+        } } catch (e: Exception) {
+            // Ordner gerade nicht erreichbar (Netz weg, Cloud-App hängt …): merken, protokollieren, mit wachsender Pause neu versuchen
+            syncAusstehend = true
+            de.oejendorferdamm.dammboard.data.SyncProtokoll.eintragen(app, "Speichern", false,
+                if (e is kotlinx.coroutines.TimeoutCancellationException) "Ordner antwortet nicht (Zeitüberschreitung)" else (e.message ?: e.javaClass.simpleName))
         }
     }
 
@@ -166,7 +175,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
     suspend fun syncPruefen() = syncSperre.withLock {
         val v = tafelState.verbundeneTafel ?: return@withLock
         val app = context.applicationContext
-        try {
+        try { kotlinx.coroutines.withTimeout(SYNC_FRIST_MS) {
             val uri = android.net.Uri.parse(v.uri)
             val dort = OrdnerSync.stand(app, uri)
             if (dort == null) {
@@ -174,7 +183,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                     verbindungMerken(null)
                     syncMeldung = "„${v.name}“ wurde auf einem anderen Board gelöscht. Die Tafel bleibt hier zu sehen, ist aber nicht mehr verbunden."
                 }
-                return@withLock
+                return@withTimeout
             }
             if (dort > v.stand + 2000 && tafelState.syncSignatur() == v.signatur) {
                 val (seiten, aktiv) = OrdnerSync.oeffne(app, uri, ::naechsteId)
@@ -183,8 +192,10 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                 verbindungMerken(v.copy(stand = dort, signatur = tafelState.syncSignatur()))
                 syncMeldung = "Neue Fassung von „${v.name}“ von einem anderen Board geladen."
             }
-        } catch (e: Exception) {
-            // nicht erreichbar – später erneut
+        } } catch (e: Exception) {
+            // nicht erreichbar – später erneut (nur Fehler protokollieren, die erfolgreichen Prüfungen alle 30 s nicht)
+            de.oejendorferdamm.dammboard.data.SyncProtokoll.eintragen(app, "Prüfen", false,
+                if (e is kotlinx.coroutines.TimeoutCancellationException) "Ordner antwortet nicht (Zeitüberschreitung)" else (e.message ?: e.javaClass.simpleName))
         }
     }
 
@@ -258,6 +269,11 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
         while (true) {
             delay(30_000)
             syncPruefen()
+            // gescheitertes Speichern mit wachsender Pause (30 s … 10 min) wiederholen
+            val app = context.applicationContext
+            val f = de.oejendorferdamm.dammboard.data.SyncProtokoll.fehlschlaege(app)
+            val letzter = de.oejendorferdamm.dammboard.data.SyncProtokoll.eintraege(app).lastOrNull()?.zeit ?: 0L
+            if (syncAusstehend && System.currentTimeMillis() - letzter >= de.oejendorferdamm.dammboard.data.SyncProtokoll.pause(f)) syncSchreiben()
         }
     }
     LaunchedEffect(syncMeldung) {

@@ -145,6 +145,8 @@ fun TafelnScreen(ordner: Uri?, verbunden: VerbundeneTafel?, aktionen: TafelnAkti
                 Text("Ordner: " + OrdnerSync.ordnerName(context, ordner), color = Text2, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 OutlinedButton(onClick = aktionen::ordnerWaehlen) { Text("Ändern", fontSize = 12.sp) }
             }
+            // Stand der Synchronisation: zuletzt abgeglichen bzw. was nicht geklappt hat (vorher unsichtbar)
+            Text(de.oejendorferdamm.dammboard.data.SyncProtokoll.stand(context), color = Text2, fontSize = 12.sp)
             if (verbunden != null) {
                 Spacer(Modifier.height(8.dp))
                 Row(
