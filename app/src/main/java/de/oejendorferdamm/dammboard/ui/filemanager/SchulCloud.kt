@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui.filemanager
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -140,7 +141,7 @@ fun SchulCloud(board: String, onBild: (datei: String, breite: Int, hoehe: Int) -
 
     Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(remember { MutableInteractionSource() }, null) { onSchliessen() }.systemBarsPadding()) {
         Column(
-            Modifier.align(Alignment.Center).fillMaxSize().padding(36.dp).shadow(16.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp))
+            Modifier.align(Alignment.Center).fillMaxSize().padding(36.dp).schatten(16.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp))
                 .background(Grund).clickable(remember { MutableInteractionSource() }, null) {}.padding(22.dp)
         ) {
         Row(Modifier.fillMaxSize()) {
@@ -167,7 +168,7 @@ fun SchulCloud(board: String, onBild: (datei: String, breite: Int, hoehe: Int) -
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 if (pfad != wurzel) {
-                    Box(Modifier.size(44.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White).clickable { pfad = pfad.substringBeforeLast('/', wurzel) }
+                    Box(Modifier.size(44.dp).schatten(3.dp, CircleShape).clip(CircleShape).background(Color.White).clickable { pfad = pfad.substringBeforeLast('/', wurzel) }
                         .semantics { contentDescription = "Zurück" }, contentAlignment = Alignment.Center) { Text("‹", color = Schrift1, fontSize = 26.sp, fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.width(12.dp))
                 }
@@ -177,7 +178,7 @@ fun SchulCloud(board: String, onBild: (datei: String, breite: Int, hoehe: Int) -
                 }
                 if (laedt) CircularProgressIndicator(color = Akzent, modifier = Modifier.size(26.dp))
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.size(44.dp).shadow(3.dp, CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onSchliessen)
+                Box(Modifier.size(44.dp).schatten(3.dp, CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onSchliessen)
                     .semantics { contentDescription = "Schließen" }, contentAlignment = Alignment.Center) { Text("✕", color = Schrift1, fontSize = 20.sp) }
             }
             Spacer(Modifier.height(14.dp))

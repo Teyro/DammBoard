@@ -84,7 +84,10 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
     val iservZugang by speicher.iservZugang.collectAsState(initial = IServZugang())
     val iservHaus by speicher.iservHaus.collectAsState(initial = "auto")
     LaunchedEffect(Unit) { speicher.aufHausZugaengeUmstellen() }
-    val animationsModus by speicher.animationsModus.collectAsState(initial = AnimationsModus.NORMAL)
+    val animationsWahl by speicher.animationsModus.collectAsState(initial = AnimationsModus.AUTO)
+    val animationsModus = animationsWahl.wirksam
+    // Sparmodus auch für Schatten (Modifier.schatten) – überall, ohne alles durchzureichen
+    androidx.compose.runtime.SideEffect { de.oejendorferdamm.dammboard.ui.Spar.an = animationsModus == AnimationsModus.PERFORMANCE }
     val symbolGroesse by speicher.symbolGroesse.collectAsState(initial = SymbolGroesse.STANDARD)
     val autoUpdatePruefung by speicher.autoUpdatePruefung.collectAsState(initial = false)
     val zeichenPraezision by speicher.zeichenPraezision.collectAsState(initial = 0.7f)
@@ -755,7 +758,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                 iservHaus = iservHaus,
                 hausErkannt = hausZugang?.first,
                 onIServHaus = { neu -> scope.launch { speicher.speichereIServHaus(neu) } },
-                aktuellerModus = animationsModus,
+                aktuellerModus = animationsWahl,
                 aktuelleSymbolGroesse = symbolGroesse,
                 aktuelleVersion = BuildConfig.VERSION_NAME,
                 bildschirmInfo = bildschirmInfo,

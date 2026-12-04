@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui.toolbar
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -99,7 +100,7 @@ internal fun AuswahlKreis(
 internal fun PanelRahmen(modifier: Modifier = Modifier, inhalt: @Composable () -> Unit) {
     Box(
         modifier = modifier
-            .shadow(4.dp, RoundedCornerShape(6.dp))
+            .schatten(4.dp, RoundedCornerShape(6.dp))
             .clip(RoundedCornerShape(6.dp))
             .background(PanelFarbe)
             .faengtBeruehrungen()

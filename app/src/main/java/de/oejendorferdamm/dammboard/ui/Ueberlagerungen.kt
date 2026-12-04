@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -103,7 +104,7 @@ internal fun DialogKarte(onSchliessen: () -> Unit, breite: Int = 640, inhalt: @C
         Column(
             modifier = Modifier
                 .widthIn(max = breite.dp)
-                .shadow(12.dp, RoundedCornerShape(18.dp))
+                .schatten(12.dp, RoundedCornerShape(18.dp))
                 .clip(RoundedCornerShape(18.dp))
                 .background(KartenFlaeche)
                 .faengtBeruehrungen()
@@ -237,7 +238,7 @@ internal fun AuswahlAktionen(state: TafelState) {
             modifier = Modifier
                 .offset { IntOffset(oben.x.roundToInt().coerceIn(0, maxOf(0, state.brettBreite - 600)), y) }
                 .onSizeChanged { leistenHoehe = it.height }
-                .shadow(8.dp, RoundedCornerShape(40.dp))
+                .schatten(8.dp, RoundedCornerShape(40.dp))
                 .clip(RoundedCornerShape(40.dp))
                 .background(Color.White)
                 .faengtBeruehrungen()
@@ -256,7 +257,7 @@ internal fun AuswahlAktionen(state: TafelState) {
         Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
             Row(
                 Modifier
-                    .shadow(8.dp, RoundedCornerShape(40.dp))
+                    .schatten(8.dp, RoundedCornerShape(40.dp))
                     .clip(RoundedCornerShape(40.dp))
                     .background(Color.White)
                     .faengtBeruehrungen()

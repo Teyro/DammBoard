@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui.spiel
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -218,7 +219,7 @@ fun TafelFussball(onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
                 .statusBarsPadding()
                 .padding(end = 24.dp, top = 24.dp)
                 .size(67.dp)
-                .shadow(4.dp, CircleShape)
+                .schatten(4.dp, CircleShape)
                 .clip(CircleShape)
                 .background(Color(0xFFEBEBEB))
                 .clickable(role = Role.Button, onClick = onSchliessen)
@@ -232,7 +233,7 @@ fun TafelFussball(onSchliessen: () -> Unit, modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .shadow(10.dp, RoundedCornerShape(24.dp))
+                    .schatten(10.dp, RoundedCornerShape(24.dp))
                     .clip(RoundedCornerShape(24.dp))
                     .background(Color.White)
                     .padding(horizontal = 56.dp, vertical = 26.dp)
@@ -297,7 +298,7 @@ private fun Punktefeld(name: String, punkte: Int, farbe: Color, onPlus: () -> Un
         Column(
             modifier = Modifier
                 .width(170.dp)
-                .shadow(6.dp, RoundedCornerShape(18.dp))
+                .schatten(6.dp, RoundedCornerShape(18.dp))
                 .clip(RoundedCornerShape(18.dp))
                 .background(farbe)
                 .clickable(role = Role.Button, onClick = onPlus)
@@ -331,7 +332,7 @@ private fun MinusKnopf(name: String, onMinus: () -> Unit) {
 private fun SpielKnopf(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
-            .shadow(4.dp, RoundedCornerShape(34.dp))
+            .schatten(4.dp, RoundedCornerShape(34.dp))
             .clip(RoundedCornerShape(34.dp))
             .background(Color(0xFFEBEBEB))
             .clickable(role = Role.Button, onClick = onClick)

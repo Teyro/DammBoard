@@ -78,10 +78,8 @@ class EinstellungenSpeicher(private val context: Context) {
         when (prefs[Schluessel.ANIMATIONSMODUS]) {
             AnimationsModus.PERFORMANCE.name -> AnimationsModus.PERFORMANCE
             AnimationsModus.NORMAL.name -> AnimationsModus.NORMAL
-            // Noch nie gespeichert: sinnvoller Standard je nach Geräte-Alter – Android 8/9 laufen
-            // vermutlich auf schwächerer Hardware (Performance-Modus), ab Android 10 (insbesondere
-            // die moderneren CleverTouch-Boards mit Android 12+) darf die volle Animation an.
-            else -> if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) AnimationsModus.PERFORMANCE else AnimationsModus.NORMAL
+            // Noch nie gespeichert (oder „Automatisch“): entscheidet die gemeinsame Leistungsstufe aus damm-core
+            else -> AnimationsModus.AUTO
         }
     }
 

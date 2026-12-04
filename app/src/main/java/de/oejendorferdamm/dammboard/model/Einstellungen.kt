@@ -1,7 +1,13 @@
 package de.oejendorferdamm.dammboard.model
 
 /** Steuert, ob die Oberfläche mit sanften Übergängen (NORMAL) oder ohne jede Animation (PERFORMANCE) läuft. */
-enum class AnimationsModus { NORMAL, PERFORMANCE }
+/** NORMAL = voll, PERFORMANCE = sparsam, AUTO = wie alle Damm-Apps (damm-core Leistungsstufe: Android < 10, wenig Speicher, < 2,5 GB) */
+enum class AnimationsModus {
+    NORMAL, PERFORMANCE, AUTO;
+    /** Was tatsächlich gilt (AUTO aufgelöst) */
+    val wirksam: AnimationsModus get() = if (this != AUTO) this
+        else if (de.oejendorferdamm.core.leistung.Leistungsstufe.automatischSparsam) PERFORMANCE else NORMAL
+}
 
 /**
  * Größe der Oberfläche (Knöpfe, Abstände, Menüs – inkl. Tippflächen) relativ zum Vorbild, der

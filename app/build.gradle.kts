@@ -35,12 +35,26 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: schrumpft vor allem Compose/Bibliotheken (eigener Code bleibt ganz, siehe proguard-rules.pro) – kleiner, startet schneller
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (releaseKeystorePfad != null) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            // Tafeln sind ARM (alte CTOUCH armeabi-v7a, neue Clevertouch arm64) – x86-Kamera-Bibliotheken fallen weg
+            ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
+            if (releaseKeystorePfad != null) signingConfig = signingConfigs.getByName("release")
         }
+        // Wie Release (gleiche R8-Schrumpfung), aber mit Debug-Schlüssel und den Test-Einstiegen – für die Emulator-Prüfung
+        create("pruefung") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            ndk { abiFilters += listOf("x86_64", "x86") }
+        }
+    }
+    sourceSets["pruefung"].apply {
+        java.srcDir("src/debug/java")
+        assets.srcDir("src/debug/assets")
+        if (file("src/debug/AndroidManifest.xml").exists()) manifest.srcFile("src/debug/AndroidManifest.xml")
     }
 
     compileOptions {

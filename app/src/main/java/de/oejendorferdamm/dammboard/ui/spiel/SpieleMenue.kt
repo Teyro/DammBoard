@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui.spiel
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,7 +48,7 @@ fun SpieleMenue(onWahl: (Spiel) -> Unit, onSchliessen: () -> Unit) {
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
                 .padding(start = 150.dp, bottom = 96.dp)
-                .shadow(10.dp, RoundedCornerShape(20.dp))
+                .schatten(10.dp, RoundedCornerShape(20.dp))
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color(0xFFF7F7F5))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { }

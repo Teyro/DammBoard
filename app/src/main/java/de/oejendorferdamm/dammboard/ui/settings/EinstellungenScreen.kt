@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui.settings
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -144,7 +145,7 @@ fun EinstellungenScreen(
                 .padding(24.dp)
                 .widthIn(max = 760.dp)
                 .heightIn(max = 1100.dp)
-                .shadow(16.dp, RoundedCornerShape(28.dp))
+                .schatten(16.dp, RoundedCornerShape(28.dp))
                 .clip(RoundedCornerShape(28.dp))
                 .background(f.surfaceContainer)
         ) {
@@ -165,7 +166,7 @@ fun EinstellungenScreen(
                     // Reihenfolge wie in allen Damm-Apps: erst die eigenen Bereiche, unter „Allgemein“ Updates und Über
                     M3Gruppe {
                         M3Bereich("🎨", Color(0xFF7C3AED), "Aussehen",
-                            "${if (aktuellerModus == AnimationsModus.NORMAL) "Normal" else "Performance"} · Symbole ${aktuelleSymbolGroesse.bezeichnung}") { seite = "darstellung" }
+                            "${when (aktuellerModus) { AnimationsModus.NORMAL -> "Normal"; AnimationsModus.PERFORMANCE -> "Performance"; else -> "Automatisch: " + (if (aktuellerModus.wirksam == AnimationsModus.NORMAL) "Normal" else "Performance") }} · Symbole ${aktuelleSymbolGroesse.bezeichnung}") { seite = "darstellung" }
                         M3Bereich("✏️", Color(0xFFD97706), "Zeichnen und Radieren",
                             "Formerkennung ${an(formErkennung)} · Radierer ${if (radierenStueckweise) "stückweise" else "ganz"} · Handballen ${an(handballenRadieren)}") { seite = "zeichnen" }
                         M3Bereich("🗂", Color(0xFF0891B2), "Tafel",
@@ -199,9 +200,11 @@ fun EinstellungenScreen(
                 "darstellung" -> {
                     M3Gruppe("Animationen") {
                         M3Feld {
-                            M3Hinweis("Normalmodus mit sanften Übergängen, oder Performance-Modus ganz ohne Animationen.")
+                            M3Hinweis("Normalmodus mit sanften Übergängen und Schatten, oder Performance-Modus ohne Animationen und Schatten. " +
+                                "Automatisch: hier ${de.oejendorferdamm.core.leistung.Leistungsstufe.grund()}.")
                             Spacer(Modifier.height(12.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                M3Auswahl("Automatisch", aktuellerModus == AnimationsModus.AUTO, { onModusGeaendert(AnimationsModus.AUTO) })
                                 M3Auswahl("Normal", aktuellerModus == AnimationsModus.NORMAL, { onModusGeaendert(AnimationsModus.NORMAL) })
                                 M3Auswahl("Performance", aktuellerModus == AnimationsModus.PERFORMANCE, { onModusGeaendert(AnimationsModus.PERFORMANCE) })
                             }

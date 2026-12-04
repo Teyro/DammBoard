@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Karten.init(this)
+        de.oejendorferdamm.core.leistung.Leistungsstufe.init(this)
         testStartordnerLesen(intent)
         setContent {
             MaterialTheme {

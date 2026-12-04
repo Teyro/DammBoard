@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui.helfer
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -63,7 +64,7 @@ internal fun HelferKarte(
     // rechts) passt sich daran an, statt die Karte über die ganze Tafel zu ziehen.
     Layout(
         modifier = modifier
-            .shadow(14.dp, RoundedCornerShape(16.dp))
+            .schatten(14.dp, RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .background(hintergrund)
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
@@ -89,7 +90,7 @@ internal fun HelferKarte(
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .shadow(3.dp, CircleShape)
+                    .schatten(3.dp, CircleShape)
                     .clip(CircleShape)
                     .background(Color.White)
                     .clickable(role = Role.Button, onClick = onSchliessen)

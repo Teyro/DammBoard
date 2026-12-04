@@ -1,5 +1,6 @@
 package de.oejendorferdamm.dammboard.ui
 
+import de.oejendorferdamm.dammboard.ui.schatten
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -479,7 +480,7 @@ private fun BeendenAbfrage(gesichert: Boolean, onAbbrechen: () -> Unit, onBeende
         Column(
             modifier = Modifier
                 .widthIn(max = 640.dp)
-                .shadow(12.dp, RoundedCornerShape(18.dp))
+                .schatten(12.dp, RoundedCornerShape(18.dp))
                 .clip(RoundedCornerShape(18.dp))
                 .background(Color.White)
                 .faengtBeruehrungen()
@@ -552,7 +553,7 @@ private fun NeuigkeitenHinweis(text: String, onSchliessen: () -> Unit, modifier:
                 .statusBarsPadding()
                 .padding(top = 24.dp)
                 .widthIn(max = 1100.dp)
-                .shadow(8.dp, RoundedCornerShape(16.dp))
+                .schatten(8.dp, RoundedCornerShape(16.dp))
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.White)
                 .clickable(role = Role.Button) { sichtbar = false; aktuellesSchliessen() }
@@ -599,7 +600,7 @@ private fun HauptMenue(
     Box(Modifier.fillMaxSize().clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = onSchliessen)) {
         Column(
             Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 175.dp).width(360.dp)
-                .shadow(12.dp, androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
+                .schatten(12.dp, androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
                 .background(Color.White).padding(vertical = 8.dp)
         ) {
             @Composable
