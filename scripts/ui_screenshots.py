@@ -603,11 +603,10 @@ def ueberraschung_und_ordner():
     adb("shell", "am", "start", "--activity-single-top", "-n", f"{PAKET}/.MainActivity", "--es", "test_startordner",
         "content://com.android.externalstorage.documents/document/primary%3ADocuments%2FDammSync")
     time.sleep(2)
-    if tippe_mitte_von("Werkzeugkasten"):
+    # seit 26.11 im Menü ☰ unten links (nicht mehr Werkzeugkasten → Extras)
+    if tippe_mitte_von("Menü"):
         time.sleep(0.8)
-        tippe_mitte_von("Extras")
-        time.sleep(0.6)
-        tippe_mitte_von("Tafeln teilen")
+        tippe_text("Tafeln teilen")
         time.sleep(1.5)
     screenshot("33a_tafeln_ohne_ordner.png")
     if tippe_text("Ordner wählen …"):
@@ -637,16 +636,21 @@ def ueberraschung_und_ordner():
     # auf der Tafel weitermalen → wird in die Datei zurückgeschrieben
     zeichne_mit_halten([(breite * 0.3, hoehe * 0.6), (breite * 0.5, hoehe * 0.65), (breite * 0.6, hoehe * 0.5)], halten_s=0.1)
     time.sleep(6)
-    print("Nach dem Malen:", adb("shell", "ls", "-l", "/sdcard/Documents/DammSync", check=False).stdout.strip())
+    nach_malen = adb("shell", "ls", "-l", "/sdcard/Documents/DammSync", check=False).stdout.strip()
+    print("Nach dem Malen:", nach_malen)
+    if "Testtafel" not in nach_malen:
+        print("FEHLER: Tafel wurde nicht in den geteilten Ordner gespeichert", file=sys.stderr)
+        sichere_logcat()
+        sys.exit(1)
     # „anderes Board“ ändert die Datei → beim Zurückkommen wird die neue Fassung geladen
-    adb("shell", "touch", "-t", "203001010000", "/sdcard/Documents/DammSync/Testtafel.dammboard")
+    adb("shell", "touch", "-t", "203001010000", "/sdcard/Documents/DammSync/Testtafel.dammboard", check=False)
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     time.sleep(2)
     adb("shell", "am", "start", "-n", f"{PAKET}/.MainActivity")
     time.sleep(4)
     screenshot("33e_neue_fassung_geladen.png")
     # „anderes Board“ löscht die Tafel
-    adb("shell", "rm", "/sdcard/Documents/DammSync/Testtafel.dammboard")
+    adb("shell", "rm", "/sdcard/Documents/DammSync/Testtafel.dammboard", check=False)
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     time.sleep(2)
     adb("shell", "am", "start", "-n", f"{PAKET}/.MainActivity")
