@@ -284,6 +284,15 @@ fun TafelScreen(
                 SeitenUebersicht(state)
                 TextEingabeDialog(state)
 
+                if (state.frageAlleSeitenLoeschen) {
+                    AuswahlDialog(
+                        titel = "Alle Seiten löschen?",
+                        text = "Alle ${state.seiten.size} Seiten dieser Tafel werden gelöscht. Danach gibt es wieder eine leere Seite.",
+                        optionen = listOf("Ja, alle Seiten löschen" to { state.frageAlleSeitenLoeschen = false; state.neueTafel() }),
+                        onSchliessen = { state.frageAlleSeitenLoeschen = false }
+                    )
+                }
+
                 if (zeigeBlattQuelle) {
                     AuswahlDialog(
                         titel = "Arbeitsblatt öffnen",

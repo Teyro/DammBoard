@@ -845,6 +845,90 @@ def dokumentenkamera(breite, hoehe):
     screenshot("54_auf_bild_geschrieben.png")
 
 
+def roh_bild():
+    """Bildschirm als rohe RGBA-Pixel (screencap ohne -p) – zum Zählen ohne Bildbibliothek."""
+    import struct
+    daten = subprocess.run(["adb", "exec-out", "screencap"], check=True, capture_output=True).stdout
+    w, h, _ = struct.unpack("<III", daten[:12])
+    kopf = len(daten) - w * h * 4
+    return w, h, daten[kopf:]
+
+
+def helle_pixel(x0, y0, x1, y1):
+    """Wie viele fast weiße Pixel (Kreidestrich) im Rechteck – jede 3. Zeile/Spalte."""
+    w, h, px = roh_bild()
+    n = 0
+    for y in range(max(0, y0), min(h, y1), 3):
+        for x in range(max(0, x0), min(w, x1), 3):
+            i = (y * w + x) * 4
+            if px[i] > 215 and px[i + 1] > 215 and px[i + 2] > 215:
+                n += 1
+    return n
+
+
+def geister_strich_und_alle_seiten_loeschen(breite, hoehe):
+    """Zwei Bugs vom Board:
+    1. Wurde mitten im Zeichnen das Werkzeug gewechselt, blieb der Strich als nicht radierbarer „Geist“ stehen.
+    2. Plus 3 s halten → „Alle Seiten löschen?“ → wieder genau eine leere Seite (1/1).
+    Danach darf im Strichbereich nichts mehr zu sehen sein."""
+    fehler = []
+    if tippe_mitte_von("Stift"):
+        time.sleep(0.5)
+        tippe_mitte_von("Stift")
+        time.sleep(0.5)
+    y = int(hoehe * 0.42)
+    x0, x1 = int(breite * 0.2), int(breite * 0.7)
+    # langer Strich im Hintergrund; währenddessen das Werkzeug wechseln (bricht die Geste ab)
+    strich = subprocess.Popen(["adb", "shell", "input", "swipe", str(x0), str(y), str(x1), str(y), "4000"])
+    time.sleep(1.5)
+    tippe_mitte_von("Radierer")
+    strich.wait()
+    time.sleep(0.8)
+    tippe_mitte_von("Radierer")  # Panel zu
+    time.sleep(0.5)
+    screenshot("10a_strich_abgebrochen.png")
+    for _ in range(3):
+        tippe_mitte_von("Seite hinzufügen")
+        time.sleep(0.5)
+    # Plus 3,5 s halten
+    baum = ui_baum()
+    knoten = next((k for k in baum.iter("node") if k.get("content-desc") == "Seite hinzufügen"), None) if baum is not None else None
+    if knoten is None:
+        fehler.append("Plus nicht gefunden")
+    else:
+        x1b, y1b, x2b, y2b = [int(z) for z in knoten.get("bounds").replace("][", ",").strip("[]").split(",")]
+        cx, cy = str((x1b + x2b) // 2), str((y1b + y2b) // 2)
+        adb("shell", "input", "swipe", cx, cy, cx, cy, "3600")
+        time.sleep(1.0)
+        screenshot("10b_alle_seiten_frage.png")
+        if "Alle Seiten löschen?" not in texte_sichtbar():
+            fehler.append("Rückfrage „Alle Seiten löschen?“ erscheint nicht nach 3 s Halten")
+        else:
+            tippe_text("Ja, alle Seiten löschen")
+            time.sleep(1.2)
+            screenshot("10c_alle_seiten_geloescht.png")
+            if "1/1" not in texte_sichtbar():
+                fehler.append("Nach dem Löschen steht nicht 1/1 in der Seiten-Pille")
+            # leere Seite: wo der Strich war, darf nichts Helles mehr sein (sonst „Geist“)
+            hell = helle_pixel(x0, y - int(hoehe * 0.03), x1, y + int(hoehe * 0.03))
+            print(f"Helle Pixel im Strichbereich nach dem Löschen: {hell}")
+            if hell > 40:
+                fehler.append(f"Geister-Strich: nach „Alle Seiten löschen“ noch {hell} helle Pixel im Strichbereich")
+    # kurz tippen legt weiterhin genau eine Seite an
+    if tippe_mitte_von("Seite hinzufügen"):
+        time.sleep(0.8)
+        if "2/2" not in texte_sichtbar():
+            fehler.append("Kurzes Tippen auf Plus legt keine neue Seite mehr an")
+        tippe_mitte_von("Vorherige Seite")
+        time.sleep(0.5)
+    for f in fehler:
+        print("FEHLER: " + f, file=sys.stderr)
+    if fehler:
+        sichere_logcat()
+        sys.exit(1)
+    print("Geister-Strich und Alle-Seiten-löschen: in Ordnung")
+
+
 def main():
     os.makedirs(AUSGABE_ORDNER, exist_ok=True)
     adb("shell", "am", "start", "-n", f"{PAKET}/.MainActivity")
@@ -957,6 +1041,8 @@ def main():
         screenshot("10_neue_seite.png")
         tippe_mitte_von("Vorherige Seite")
         time.sleep(0.8)
+
+    geister_strich_und_alle_seiten_loeschen(breite, hoehe)
 
     # 2.0: Würfel öffnet die Spiele; Tafelfußball: Ball Richtung rechtes Tor werfen, Punkt von Hand
     if tippe_mitte_von("Spiele"):

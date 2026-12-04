@@ -132,6 +132,8 @@ class TafelState(hintergrundStart: HintergrundStil = HintergrundStil(TafelGruen)
 
     val offeneHelfer: SnapshotStateList<HelferArt> = mutableStateListOf()
     var zeigeSeitenUebersicht by mutableStateOf(false)
+    /** Plus 3 s gehalten: Rückfrage „Alle Seiten löschen?“ (z. B. nachdem ein Kind 250 Seiten angelegt hat) */
+    var frageAlleSeitenLoeschen by mutableStateOf(false)
 
     /** Größe der Zeichenfläche in Pixeln (für PDF, Vorschaubilder, Arbeitsblätter). */
     var brettBreite by mutableIntStateOf(1920)

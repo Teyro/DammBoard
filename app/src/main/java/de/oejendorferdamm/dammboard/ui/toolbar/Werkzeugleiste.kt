@@ -1,5 +1,10 @@
 package de.oejendorferdamm.dammboard.ui.toolbar
 
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -307,6 +312,8 @@ private fun RechteGruppe(state: TafelState, modifier: Modifier = Modifier) {
     }
 }
 
+private const val LANG_DRUCK_MS = 3000L
+
 /** Die Pille ganz rechts: neue Seite, zurück, "aktuelle/alle", vor – Maße wie im Original. */
 @Composable
 private fun SeitenPille(state: TafelState) {
@@ -320,7 +327,8 @@ private fun SeitenPille(state: TafelState) {
             .background(KnopfFarbe),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        PillenKnopf("Seite hinzufügen", onClick = { state.neueSeite() }) {
+        // Antippen: neue Seite. 3 Sekunden halten: alle Seiten löschen (mit Rückfrage)
+        PillenKnopf("Seite hinzufügen", onClick = { state.neueSeite() }, onLangDruck = { state.schliessePanel(); state.frageAlleSeitenLoeschen = true }) {
             AllgemeinSymbol(AllgemeinesSymbol.PLUS, Modifier.size(LeistenSymbol), SymbolFarbe)
         }
         PillenKnopf("Vorherige Seite", onClick = { state.vorherigeSeite() }, aktiviert = aktiv > 0) {
@@ -358,13 +366,35 @@ private fun PillenKnopf(
     onClick: () -> Unit,
     aktiviert: Boolean = true,
     groesse: Dp = PillenHoehe,
+    /** Lange gehalten ([LANG_DRUCK_MS]) statt getippt – dann kein onClick */
+    onLangDruck: (() -> Unit)? = null,
     inhalt: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier = Modifier
             .size(groesse)
             .clip(CircleShape)
-            .clickable(enabled = aktiviert, role = Role.Button, onClick = onClick)
+            .then(
+                if (onLangDruck == null) Modifier.clickable(enabled = aktiviert, role = Role.Button, onClick = onClick)
+                else Modifier.pointerInput(aktiviert, onClick, onLangDruck) {
+                    if (!aktiviert) return@pointerInput
+                    awaitEachGesture {
+                        awaitFirstDown().consume()
+                        var lang = false
+                        val hoch = withTimeoutOrNull(LANG_DRUCK_MS) { waitForUpOrCancellation() }
+                        if (hoch == null) {
+                            // Zeit um und noch gedrückt → lang; sonst (Finger weggerutscht) nichts
+                            lang = currentEvent.changes.any { it.pressed }
+                            if (lang) onLangDruck()
+                            // Rest der Berührung schlucken, damit das Loslassen keine neue Seite anlegt
+                            do { val e = awaitPointerEvent(); e.changes.forEach { it.consume() } } while (e.changes.any { it.pressed })
+                        } else {
+                            hoch.consume()
+                            onClick()
+                        }
+                    }
+                }
+            )
             .semantics { contentDescription = beschreibung },
         contentAlignment = Alignment.Center,
         content = inhalt

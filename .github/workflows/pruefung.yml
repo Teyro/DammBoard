@@ -58,7 +58,7 @@ jobs:
             adb install -r pruef.apk
             for i in 1 2 3; do adb shell dumpsys window | grep -q -E "Application Error|Application Not Responding" && adb shell input keyevent KEYCODE_BACK; sleep 2; done
             adb shell input keyevent KEYCODE_HOME; sleep 2
-            adb logcat -c
+            adb logcat -c || true
             python3 $(ls scripts/ui_*.py | head -1) || echo "Oberflächentest mit Fehler beendet" >> ergebnis/fehler.txt
             adb logcat -d > ergebnis/logcat.txt
       - name: Abstürze suchen

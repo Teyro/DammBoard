@@ -126,6 +126,8 @@ fun EinstellungenScreen(
     onHandballenRadierenGeaendert: (Boolean) -> Unit,
     onHandballenEmpfindlichkeitGeaendert: (Float) -> Unit,
     onRadierenStueckweiseGeaendert: (Boolean) -> Unit,
+    seitenAnzahl: Int = 1,
+    onAlleSeitenLoeschen: () -> Unit = {},
     onZurueck: () -> Unit
 ) {
     var serverUrl by remember(aktuellerZugang) { mutableStateOf(aktuellerZugang.serverUrl) }
@@ -250,7 +252,7 @@ fun EinstellungenScreen(
                     ueberraschungen = ueberraschungen,
                     onUeberraschungenGeaendert = onUeberraschungenGeaendert,
                     onUeberraschungZeigen = onUeberraschungZeigen
-                )
+                ).also { if (seite == "tafel") SeitenZuruecksetzen(seitenAnzahl, onAlleSeitenLoeschen) }
                 "iserv" -> Column {
                 M3Gruppe("Zugang") {
                     M3Feld {
@@ -570,4 +572,25 @@ private fun UeberraschungsVideoWahl() {
         }
     }
     meldung?.let { M3Hinweis(it, Modifier.padding(top = 8.dp)) }
+}
+
+/** Alle Seiten löschen – zum Beispiel, nachdem ein Kind sehr viele leere Seiten angelegt hat. Mit Rückfrage. */
+@Composable
+private fun SeitenZuruecksetzen(anzahl: Int, onLoeschen: () -> Unit) {
+    var frage by remember { mutableStateOf(false) }
+    M3Gruppe("Seiten") {
+        M3Feld {
+            M3Hinweis(if (frage) "Wirklich alle $anzahl Seiten löschen? Danach gibt es wieder eine leere Seite."
+                else "Diese Tafel hat $anzahl ${if (anzahl == 1) "Seite" else "Seiten"}. Tipp: Das Plus rechts unten 3 Sekunden gedrückt halten geht auch.")
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (frage) {
+                    M3Knopf("Ja, alle löschen", betont = true) { frage = false; onLoeschen() }
+                    M3Knopf("Abbrechen") { frage = false }
+                } else {
+                    M3Knopf("Alle Seiten löschen …") { frage = true }
+                }
+            }
+        }
+    }
 }

@@ -342,6 +342,8 @@ fun TafelCanvas(
 
     // Mehrere Finger zeichnen gleichzeitig (z. B. zwei Kinder an der geteilten Tafel).
     val laufendeStriche = remember { mutableStateListOf<LaufenderStrich>() }
+    // Sicherheitsnetz: beim Seitenwechsel nichts Halbfertiges von der vorigen Seite stehen lassen
+    LaunchedEffect(seite) { laufendeStriche.clear() }
     val context = LocalContext.current
     val bildName = seite.hintergrundBild.value
     // Merkt sich, zu welchem Blatt das geladene Bild gehört – sonst stünde beim Blättern kurz
@@ -392,6 +394,10 @@ fun TafelCanvas(
             // Wechsel des Bildschirmmodus), ohne dass dieser Block neu startet.
             fun brettGroesse() = Size(size.width.toFloat(), size.height.toFloat())
             fun pf() = pixelFaktorFuer(size.width.toFloat(), size.height.toFloat())
+            // Neustart der Geste (Werkzeug/Farbe/Seite gewechselt, auch mitten im Ziehen): nichts Halbfertiges stehen lassen
+            formVorschau = null
+            zirkelVorschau = null
+            seite.radierenAbschliessen()
             when (state.werkzeug) {
                 Werkzeug.STIFT -> awaitEachGesture {
                     val slop = viewConfiguration.touchSlop
@@ -449,6 +455,10 @@ fun TafelCanvas(
                     val erster = awaitFirstDown()
                     beginne(erster.id, erster.position, erster.uptimeMillis)
                     erster.consume()
+                    // Bricht die Geste mittendrin ab (anderes Werkzeug/Farbe angetippt, Seite gewechselt, Android
+                    // bricht die Berührung ab), blieb der Strich früher als „Geist“ in laufendeStriche: sichtbar,
+                    // aber auf keiner Seite – nicht radierbar, erst ein Neustart half. Jetzt wird er übernommen.
+                    try {
                     while (aktive.isNotEmpty()) {
                         val event = withTimeoutOrNull(80L) { awaitPointerEvent() }
                         if (event == null) {
@@ -486,6 +496,9 @@ fun TafelCanvas(
                             }
                         }
                         pruefeHalten(SystemClock.uptimeMillis())
+                    }
+                    } finally {
+                        aktive.keys.toList().forEach { beende(it, uebernehmen = true) }
                     }
                 }
 

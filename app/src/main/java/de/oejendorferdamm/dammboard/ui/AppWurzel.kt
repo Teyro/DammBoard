@@ -795,6 +795,8 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                     tafelState.ueberraschungJetzt = true
                     bildschirm = Bildschirm.Brett
                 },
+                seitenAnzahl = tafelState.seiten.size,
+                onAlleSeitenLoeschen = { tafelState.neueTafel(); bildschirm = Bildschirm.Brett },
                 onZurueck = { bildschirm = Bildschirm.Brett }
             )
         }
