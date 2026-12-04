@@ -690,10 +690,16 @@ def touch_abbildung():
     Nötig, weil 'wm size' die Oberfläche in einen Ausschnitt des physischen Displays legt."""
     import re
     diag = adb("shell", "dumpsys", "input", check=False).stdout
-    sw = int(re.search(r"SurfaceWidth: (\d+)px", diag).group(1))
-    sh = int(re.search(r"SurfaceHeight: (\d+)px", diag).group(1))
+    w = re.search(r"SurfaceWidth: (\d+)px", diag)
+    h = re.search(r"SurfaceHeight: (\d+)px", diag)
+    if w and h:
+        sw, sh = int(w.group(1)), int(h.group(1))
+    else:
+        # Android 14 meldet SurfaceWidth nicht mehr – dann die Bildschirmgröße aus „wm size“
+        groesse = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size", check=False).stdout)
+        sw, sh = (int(groesse[-1][0]), int(groesse[-1][1])) if groesse else (1, 1)
     m = re.search(r"physicalFrame=\[(-?\d+), (-?\d+), (-?\d+), (-?\d+)\], deviceSize=\[(\d+), (\d+)\]", diag)
-    links, oben, rechts, unten, dw, dh = (int(g) for g in m.groups())
+    links, oben, rechts, unten, dw, dh = (int(g) for g in m.groups()) if m else (0, 0, 0, 0, 0, 0)
     if dw <= 0 or dh <= 0 or rechts <= links:
         # Ohne 'wm size' meldet Android 11 hier Nullen: Touchscreen = ganze Oberfläche.
         links, oben, rechts, unten, dw, dh = 0, 0, sw, sh, sw, sh

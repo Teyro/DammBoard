@@ -48,11 +48,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: google_apis
+          # Android 8: das Standard-Image startet zuverlässig (google_apis lief in den Boot-Timeout)
+          target: ${{ matrix.api >= 30 && 'google_apis' || 'default' }}
           arch: x86_64
           profile: Nexus 9
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated
+          emulator-options: ${{ matrix.api >= 30 && '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated' || '-no-window -no-snapshot -noaudio -no-boot-anim -camera-back emulated' }}
           script: |
             adb install -r pruef.apk
             for i in 1 2 3; do adb shell dumpsys window | grep -q -E "Application Error|Application Not Responding" && adb shell input keyevent KEYCODE_BACK; sleep 2; done
