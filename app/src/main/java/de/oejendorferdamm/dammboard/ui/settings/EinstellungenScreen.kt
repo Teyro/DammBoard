@@ -115,7 +115,6 @@ fun EinstellungenScreen(
     onKameraKnopfGeaendert: (Boolean) -> Unit = {},
     ueberraschungen: Boolean = true,
     onUeberraschungenGeaendert: (Boolean) -> Unit = {},
-    onUeberraschungZeigen: () -> Unit = {},
     onZugangSpeichern: (IServZugang) -> Unit,
     onModusGeaendert: (AnimationsModus) -> Unit,
     onSymbolGroesseGeaendert: (SymbolGroesse) -> Unit,
@@ -250,8 +249,7 @@ fun EinstellungenScreen(
                     onHandballenEmpfindlichkeitGeaendert = onHandballenEmpfindlichkeitGeaendert,
                     onRadierenStueckweiseGeaendert = onRadierenStueckweiseGeaendert,
                     ueberraschungen = ueberraschungen,
-                    onUeberraschungenGeaendert = onUeberraschungenGeaendert,
-                    onUeberraschungZeigen = onUeberraschungZeigen
+                    onUeberraschungenGeaendert = onUeberraschungenGeaendert
                 ).also { if (seite == "tafel") SeitenZuruecksetzen(seitenAnzahl, onAlleSeitenLoeschen) }
                 "iserv" -> Column {
                 M3Gruppe("Zugang") {
@@ -450,8 +448,7 @@ private fun ErweiterteEinstellungen(
     onHandballenEmpfindlichkeitGeaendert: (Float) -> Unit,
     onRadierenStueckweiseGeaendert: (Boolean) -> Unit,
     ueberraschungen: Boolean = true,
-    onUeberraschungenGeaendert: (Boolean) -> Unit = {},
-    onUeberraschungZeigen: () -> Unit = {}
+    onUeberraschungenGeaendert: (Boolean) -> Unit = {}
 ) {
     if (teil == "zeichnen") {
         M3Gruppe("Zeichen-Genauigkeit") {
@@ -516,10 +513,7 @@ private fun ErweiterteEinstellungen(
         M3Gruppe {
             M3Feld {
                 M3Schalter("Überraschungen (Easter Eggs)", ueberraschungen,
-                    "Standardmäßig aus. An: ab und zu schaut ein Emoji vom Rand herein (nur, wenn eine Weile niemand malt) – wer es antippt, " +
-                        "löst 10 Sekunden Emoji-Party aus. Außerdem gibt es versteckte Überraschungen beim Würfel und beim Stift.", onUeberraschungenGeaendert)
-                Spacer(Modifier.height(8.dp))
-                M3Knopf("Jetzt ausprobieren", onClick = onUeberraschungZeigen)
+                    "Standardmäßig aus. An: versteckte Überraschungen beim Würfel und beim Stift.", onUeberraschungenGeaendert)
             }
         }
         M3Gruppe("Überraschungsvideo") { M3Feld { UeberraschungsVideoWahl() } }

@@ -80,10 +80,6 @@ Bildschirmfoto und Lupe.
   gleichzeitig geändert, geht nichts verloren: die eigene Fassung wird als
   „Name (Kopie HH.MM)“ gespeichert. Den Abgleich zwischen den Boards übernimmt,
   was den Ordner abgleicht – DammBoard braucht dafür keine Zugangsdaten.
-- **Emoji-Überraschung**: ab und zu (alle 20–40 Minuten, nur wenn gerade nicht
-  gemalt wird) schaut ein Emoji vom Rand herein. Wer es antippt, startet
-  10 Sekunden Emoji-Party; danach ist die Tafel unverändert wieder da.
-  Einstellungen → „Emoji-Überraschung“ (abschaltbar, „Jetzt ausprobieren“).
 
 Kartengrundlagen: Natural Earth (gemeinfrei), deutschlandGeoJSON (Unlicense),
 Bezirksgrenzen © Freie und Hansestadt Hamburg, LGV (dl-de/by-2.0) – Details in

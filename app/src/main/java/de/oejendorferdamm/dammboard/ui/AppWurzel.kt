@@ -791,10 +791,6 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                 onRadierenStueckweiseGeaendert = { neu -> scope.launch { speicher.speichereRadierenStueckweise(neu) } },
                 ueberraschungen = ueberraschungen,
                 onUeberraschungenGeaendert = { neu -> scope.launch { speicher.speichereUeberraschungen(neu) } },
-                onUeberraschungZeigen = {
-                    tafelState.ueberraschungJetzt = true
-                    bildschirm = Bildschirm.Brett
-                },
                 seitenAnzahl = tafelState.seiten.size,
                 onAlleSeitenLoeschen = { tafelState.neueTafel(); bildschirm = Bildschirm.Brett },
                 onZurueck = { bildschirm = Bildschirm.Brett }

@@ -61,9 +61,6 @@ class TafelState(hintergrundStart: HintergrundStil = HintergrundStil(TafelGruen)
     var neueSeitenHintergrund: HintergrundStil = hintergrundStart
     var aktiveSeite by mutableIntStateOf(0)
 
-    /** Emoji-Überraschung sofort zeigen (Einstellungen → „Jetzt ausprobieren“). */
-    var ueberraschungJetzt by mutableStateOf(false)
-
     /** Verbindung zu einer Tafeldatei im Sync-Ordner (siehe data/OrdnerSync.kt), null = keine. */
     var verbundeneTafel by mutableStateOf<VerbundeneTafel?>(null)
 

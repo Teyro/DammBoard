@@ -566,27 +566,8 @@ def ordner_im_picker_waehlen(ziel="DammSync"):
 
 
 def ueberraschung_und_ordner():
-    """0.9.3: Emoji-Überraschung und Tafeln im gemeinsamen Ordner."""
+    """0.9.3: Tafeln im gemeinsamen Ordner."""
     breite, hoehe = bildschirm_groesse()
-    # Emoji-Überraschung über Einstellungen → „Jetzt ausprobieren“
-    if einstellungen_oeffnen():
-        time.sleep(1.5)
-        tippe_text("Überraschungen")  # seit 2.0: Übersicht mit Bereichen
-        time.sleep(1)
-        if text_suchen_scrollend("Jetzt ausprobieren"):
-            time.sleep(2)
-            screenshot("32a_gucker.png")
-            if tippe_mitte_von("Überraschung"):
-                time.sleep(2)
-                screenshot("32b_emoji_party.png")
-                time.sleep(3)
-                screenshot("32c_emoji_party.png")
-                time.sleep(7)
-                screenshot("32d_wieder_tafel.png")
-        else:
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
-            time.sleep(1)
-
     # Gemeinsamer Ordner: einen Ordner im Gerätespeicher anlegen und auswählen
     # Ablage nach Fächern (2.1): Testversion öffnet sie per Startparameter und legt die Tafel einmal ab
     adb("shell", "am", "start", "--activity-single-top", "-n", f"{PAKET}/.MainActivity", "--ez", "test_ablage", "true")

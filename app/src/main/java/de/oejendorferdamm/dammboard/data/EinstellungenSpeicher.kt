@@ -226,7 +226,7 @@ class EinstellungenSpeicher(private val context: Context) {
         context.einstellungenDataStore.edit { prefs -> if (uri == null) prefs.remove(Schluessel.SYNC_ORDNER) else prefs[Schluessel.SYNC_ORDNER] = uri }
     }
 
-    /** Easter Eggs (Emoji-Überraschung, Würfel- und Stift-Überraschung) – standardmäßig aus. */
+    /** Easter Eggs (Würfel- und Stift-Überraschung) – standardmäßig aus. */
     val ueberraschungen: Flow<Boolean> = context.einstellungenDataStore.data.map { prefs -> prefs[Schluessel.UEBERRASCHUNGEN] ?: false }
 
     /** Passwort des Schul-Ordners (siehe SchulOrdner), verschlüsselt wie das IServ-Passwort. */
