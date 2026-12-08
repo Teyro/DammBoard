@@ -72,5 +72,22 @@ object Ablage {
 
     fun loesche(e: Eintrag) { e.datei.delete(); e.vorschau.delete() }
 
+    /** Älteste Tafel, die bleibt: Montag der letzten Kalenderwoche (diese und letzte KW bleiben) */
+    fun behaltenAb(heute: LocalDate): LocalDate = heute.with(java.time.DayOfWeek.MONDAY).minusWeeks(1)
+
+    /**
+     * Sparmodus: Tafeln älter als die letzten zwei Kalenderwochen vom Board löschen (Speicher alter CTOUCH-Boards).
+     * Die Hochlade-Liste liegt getrennt (eigene PNGs) – was noch hoch muss, geht dadurch nicht verloren. Gibt die Anzahl zurück.
+     */
+    fun aufraeumen(context: Context, ordnerName: String, heute: LocalDate = LocalDate.now()): Int {
+        val grenze = behaltenAb(heute).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        var weg = 0
+        for (fach in wurzel(context, ordnerName).listFiles().orEmpty().filter { it.isDirectory }) {
+            for (e in eintraege(fach)) if (e.geaendert in 1 until grenze) { loesche(e); weg++ }
+            if (fach.listFiles().isNullOrEmpty()) fach.delete()
+        }
+        return weg
+    }
+
     private fun Bitmap.asImageBitmapOderNull() = try { asImageBitmap() } catch (_: Throwable) { null }
 }

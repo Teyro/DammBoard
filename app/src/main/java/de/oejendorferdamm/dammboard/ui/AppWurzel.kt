@@ -451,6 +451,11 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
             // Zugang über DammTable (Abfrage bei einer anderen App) nicht auf dem Hauptfaden – sonst ruckelt die Tafel
             val sch = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { de.oejendorferdamm.dammboard.data.Nextcloud.schule(app, ablageOrdnerAktuell.value) }
             if (sch != null && vc.faellig(app, sch, ablageOrdnerAktuell.value)) scope.launch { try { vc.auffrischen(app, sch) } catch (_: Throwable) {} }
+            // Sparmodus: alle 6 Stunden Tafeln älter als die letzten zwei Kalenderwochen vom Board löschen
+            if (de.oejendorferdamm.dammboard.ui.Spar.an && System.currentTimeMillis() - ablagePrefs.getLong("aufgeraeumt", 0L) > 6 * 60 * 60_000L) {
+                ablagePrefs.edit().putLong("aufgeraeumt", System.currentTimeMillis()).apply()
+                scope.launch(kotlinx.coroutines.Dispatchers.IO) { try { de.oejendorferdamm.dammboard.data.Ablage.aufraeumen(app, ablageOrdnerAktuell.value) } catch (_: Throwable) {} }
+            }
             // Gedächtnis: liegen gebliebene Tafeln erneut hochladen (jeder Auftrag wartet nach Fehlern 1, 2, 4 … 60 Minuten)
             scope.launch(kotlinx.coroutines.Dispatchers.IO) {
                 try { if (de.oejendorferdamm.dammboard.data.Hochladeliste.offen(app) > 0) hochladeStand = if (de.oejendorferdamm.dammboard.data.Nextcloud.abarbeiten(app) == 0) 1 else 2 } catch (_: Throwable) {}
