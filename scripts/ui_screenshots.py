@@ -596,8 +596,8 @@ def ueberraschung_und_ordner():
     adb("shell", "am", "start", "--activity-single-top", "-n", f"{PAKET}/.MainActivity", "--ez", "test_ablage", "true")
     time.sleep(3)
     screenshot("32a_ablage_faecher.png")
-    if tippe_mitte_von("Tafel"):
-        time.sleep(1.5)
+    if tippe_text("Tafel") or tippe_mitte_von("Tafel"):
+        time.sleep(2.5)  # Vorschauen laden im Hintergrund
         screenshot("32b_ablage_fach.png")
     zurueck()
     time.sleep(1)
