@@ -17,6 +17,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Karten.init(this)
+        // Seit 26.12.13 holt der DammLauncher die Updates: das eigene automatische Suchen einmal ausschalten (auch wenn es an war)
+        de.oejendorferdamm.core.update.LauncherUpdates.einmalAusschalten(this) {
+            kotlinx.coroutines.runBlocking { de.oejendorferdamm.dammboard.data.EinstellungenSpeicher(applicationContext).speichereAutoUpdatePruefung(false) }
+        }
         de.oejendorferdamm.core.leistung.Leistungsstufe.init(this)
         testStartordnerLesen(intent)
         setContent {

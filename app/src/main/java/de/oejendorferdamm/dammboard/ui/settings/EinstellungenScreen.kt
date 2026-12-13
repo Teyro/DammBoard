@@ -184,7 +184,7 @@ fun EinstellungenScreen(
                     }
                     M3Gruppe("Allgemein") {
                         M3Bereich("⬆️", Color(0xFF2563EB), "Updates",
-                            if (updateInfo != null) "Neue Version ${updateInfo.version} verfügbar" else "Installiert: $aktuelleVersion · automatisch prüfen ${an(autoUpdatePruefung)}",
+                            if (updateInfo != null) "Neue Version ${updateInfo.version} verfügbar" else "Installiert: $aktuelleVersion · ${if (autoUpdatePruefung) "sucht auch selbst" else "über den DammLauncher"}",
                             hinweis = updateInfo != null) { seite = "update" }
                         M3Bereich("ℹ️", Color(0xFF6B7280), "Über DammBoard", "Version $aktuelleVersion · Bildschirm") { seite = "ueber" }
                     }
@@ -336,84 +336,14 @@ private fun UpdateAbschnitt(
     onAutoGeaendert: (Boolean) -> Unit,
     onJetztPruefen: () -> Unit
 ) {
+    // einheitlicher Update-Bereich aller Damm-Apps (damm-core) – normalerweise kümmert sich der DammLauncher
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val client = remember { UpdateClient() }
-    var ladend by remember { mutableStateOf(false) }
-    var fortschritt by remember { mutableStateOf(0f) }
-    var fehler by remember { mutableStateOf<String?>(null) }
-    val f = MaterialTheme.colorScheme
-
-    fun starteHerunterladen(zielInfo: UpdateInfo) {
-        if (!kannUnbekannteQuellenInstallieren(context)) {
-            Toast.makeText(context, "Bitte DammBoard die Installationserlaubnis erteilen und danach erneut versuchen", Toast.LENGTH_LONG).show()
-            oeffneUnbekannteQuellenEinstellungen(context)
-            return
-        }
-        ladend = true
-        fehler = null
-        scope.launch {
-            val ziel = File(context.cacheDir, "dammboard-update.apk")
-            val ergebnis = client.apkHerunterladen(zielInfo.herunterladenUrl, ziel, zielInfo.dateigroesseBytes) { fortschritt = it }
-            ladend = false
-            ergebnis.onSuccess { datei ->
-                // Vor dem Installer prüfen, ob das Update überhaupt passt – sonst meldet Android
-                // nur ein unverständliches "App nicht installiert".
-                when (pruefeUpdateApk(context, datei)) {
-                    ApkPruefung.IN_ORDNUNG -> context.startActivity(installationsIntentFuer(context, datei))
-                    ApkPruefung.ANDERE_SIGNATUR -> fehler = "Auf diesem Gerät ist noch eine alte Testversion von DammBoard " +
-                        "installiert, die anders signiert ist. Bitte DammBoard einmal deinstallieren und die aktuelle " +
-                        "DammBoard.apk von github.com/Teyro/DammBoard/releases neu installieren – danach klappen " +
-                        "Updates wieder direkt hier."
-                    ApkPruefung.UNGUELTIG -> fehler = "Die heruntergeladene Datei ist keine gültige DammBoard-Installationsdatei."
-                }
-            }.onFailure {
-                fehler = "Herunterladen fehlgeschlagen: ${it.message}"
-            }
-        }
-    }
-
-    M3Gruppe {
-        M3Feld {
-            M3Hinweis("Installiert: $aktuelleVersion")
-            M3Schalter("Automatisch nach dem Start prüfen", autoPruefung, onAendern = onAutoGeaendert)
-        }
-        if (info != null) {
-            Column(Modifier.fillMaxWidth().background(f.primaryContainer).padding(horizontal = 24.dp, vertical = 20.dp)) {
-                Text("Neue Version verfügbar: ${info.version}", color = f.onPrimaryContainer, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                if (info.changelog.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(info.changelog.trim(), color = f.onPrimaryContainer, fontSize = 16.sp,
-                        modifier = Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()))
-                }
-                Spacer(Modifier.height(14.dp))
-                M3Knopf(if (ladend) "Lädt … ${(fortschritt * 100).toInt()} %" else "Jetzt aktualisieren", Modifier.fillMaxWidth(), betont = true) {
-                    if (!ladend) starteHerunterladen(info)
-                }
-                fehler?.let {
-                    Spacer(Modifier.height(8.dp))
-                    Text(it, color = f.error, fontSize = 16.sp)
-                }
-            }
-        } else {
-            M3Feld {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    M3Knopf(if (pruefungLaeuft) "Prüft …" else "Jetzt nach Updates suchen", Modifier.weight(1f), betont = true) {
-                        if (!pruefungLaeuft) onJetztPruefen()
-                    }
-                    if (pruefungLaeuft) {
-                        Spacer(Modifier.width(12.dp))
-                        CircularProgressIndicator(modifier = Modifier.size(32.dp))
-                    }
-                }
-                if (bereitsAktuell && !pruefungLaeuft) {
-                    Spacer(Modifier.height(8.dp))
-                    M3Hinweis("Du hast bereits die neueste Version.")
-                }
-            }
-        }
-        M3Feld { M3Knopf("Damm-Apps in F-Droid hinzufügen", Modifier.fillMaxWidth()) { oeffneFDroidRepo(context) } }
-    }
+    de.oejendorferdamm.core.update.UpdateBereich(
+        app = "DammBoard", version = aktuelleVersion, quelle = remember { de.oejendorferdamm.core.update.GithubUpdate("DammBoard") },
+        autoUpdate = autoPruefung, onAutoUpdate = onAutoGeaendert,
+        bekannt = info?.let { de.oejendorferdamm.core.update.GithubUpdate.Info(it.version, it.herunterladenUrl, it.dateigroesseBytes, it.changelog) },
+    )
+    M3Knopf("Damm-Apps in F-Droid hinzufügen", Modifier.fillMaxWidth()) { oeffneFDroidRepo(context) }
 }
 
 /** Öffnet F-Droid mit der Frage „Paketquelle hinzufügen?“ – ohne F-Droid die Seite mit Anleitung und QR-Code. */
