@@ -53,7 +53,7 @@ def raeume_systemdialoge_weg():
             break
         texte = " ".join((k.get("text") or "") for k in baum.iter("node"))
         if "has stopped" in texte or "keeps stopping" in texte or "isn't responding" in texte:
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            zurueck()
             time.sleep(1.5)
         else:
             break
@@ -88,12 +88,35 @@ def einstellungen_oeffnen() -> bool:
         if tippe_text("Öffnen …"):
             time.sleep(2.5)
             screenshot("11y_oeffnen.png")
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            zurueck()
             time.sleep(1)
         if not tippe_mitte_von("Menü"):
             return False
         time.sleep(1.2)
     return tippe_text("Einstellungen")
+
+
+def beenden_frage_weg() -> bool:
+    """Steht „DammBoard beenden?“ (z. B. nach einem Zurück zu viel), mit „Abbrechen“ schließen – sonst blockiert sie alle weiteren Schritte."""
+    baum = ui_baum()
+    if baum is None:
+        return False
+    if not any((k.get("text") or "") == "DammBoard beenden?" for k in baum.iter("node")):
+        return False
+    for k in baum.iter("node"):
+        if (k.get("text") or "") == "Abbrechen":
+            x1, y1, x2, y2 = [int(z) for z in k.get("bounds", "").replace("][", ",").strip("[]").split(",")]
+            adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            time.sleep(0.8)
+            return True
+    return False
+
+
+def zurueck():
+    """Zurück-Taste; öffnet sie dabei die Beenden-Frage (nichts mehr zum Schließen da), wird die gleich wieder weggetippt."""
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    time.sleep(0.8)
+    beenden_frage_weg()
 
 
 def tippe_text(text: str) -> bool:
@@ -384,7 +407,7 @@ def neue_funktionen(breite, hoehe):
     adb("shell", "input", "text", "Can")
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     adb("shell", "input", "text", "Dilara")
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")  # Tastatur zu
+    zurueck()  # Tastatur zu
     time.sleep(0.6)
     tippe_text("Speichern")
     time.sleep(0.6)
@@ -561,7 +584,7 @@ def ordner_im_picker_waehlen(ziel="DammSync"):
                             break
         time.sleep(2)
     print("WARNUNG: Ordner im Ordnerwähler nicht gefunden", file=sys.stderr)
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    zurueck()
     return False
 
 
@@ -576,7 +599,7 @@ def ueberraschung_und_ordner():
     if tippe_mitte_von("Tafel"):
         time.sleep(1.5)
         screenshot("32b_ablage_fach.png")
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    zurueck()
     time.sleep(1)
     adb("shell", "mkdir", "-p", "/sdcard/Documents/DammSync")
     # Testversion: Ordnerauswahl gleich in Documents/DammSync öffnen (der Wähler reagiert im
@@ -593,7 +616,7 @@ def ueberraschung_und_ordner():
             if tippe_text("Tafeln teilen"):
                 time.sleep(1.5)
                 break
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            zurueck()
     screenshot("33a_tafeln_ohne_ordner.png")
     if tippe_text("Ordner wählen …"):
         time.sleep(3)
@@ -610,7 +633,7 @@ def ueberraschung_und_ordner():
                 adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
                 time.sleep(1)
                 adb("shell", "input", "text", "Testtafel")
-                adb("shell", "input", "keyevent", "KEYCODE_BACK")  # Tastatur zu
+                zurueck()  # Tastatur zu
                 time.sleep(1)
                 break
     tippe_text("Speichern")
@@ -1067,7 +1090,7 @@ def main():
         print("FEHLER: Zurück-Taste hat die App beendet", file=sys.stderr)
         sichere_logcat()
         sys.exit(1)
-    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    zurueck()
     time.sleep(1)
 
     # Einstellungen (zeigt auch die gemeldete Auflösung/Dichte und die Oberflächengröße)
@@ -1081,15 +1104,15 @@ def main():
         adb("shell", "input", "swipe", str(breite // 2), str(int(hoehe * 0.8)), str(breite // 2), str(int(hoehe * 0.2)), "400")
         time.sleep(0.8)
         screenshot("12b_einstellungen_gescrollt.png")
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # zurück zur Übersicht
+        zurueck()  # zurück zur Übersicht
         time.sleep(1)
         tippe_text("Dokumentenkamera")
         time.sleep(1)
         tippe_text("Kamera-Knopf zeigen")
         screenshot("12c_einstellungen_darstellung.png")
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        zurueck()
         time.sleep(1)
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        zurueck()
         time.sleep(1)
         screenshot("12d_ohne_kamera_knopf.png")
         # Kamera-Knopf wieder einschalten
@@ -1099,9 +1122,9 @@ def main():
             time.sleep(1)
             tippe_text("Kamera-Knopf zeigen")
             time.sleep(0.5)
-            tippe_mitte_von("Schließen") or adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            tippe_mitte_von("Schließen") or zurueck()
             time.sleep(1)
-            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+            zurueck()
         time.sleep(1)
         screenshot("13_zurueck_zur_tafel.png")
 

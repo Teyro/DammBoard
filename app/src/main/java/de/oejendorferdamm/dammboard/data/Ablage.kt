@@ -57,7 +57,13 @@ object Ablage {
         if (!tmp.renameTo(ziel)) { ziel.delete(); if (!tmp.renameTo(ziel)) throw IOException("Ablegen fehlgeschlagen") }
         try {
             seiten.firstOrNull()?.let { s ->
-                val bild = s.bild?.let { b -> File(Arbeitsblaetter.ordner(context), b).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmapOderNull() } }
+                // Arbeitsblatt nur verkleinert laden (die Vorschau ist 320 px breit; ein Blatt hat bis zu ~20 MB)
+                val bild = s.bild?.let { b -> File(Arbeitsblaetter.ordner(context), b).takeIf { it.exists() }?.let { datei ->
+                    val m = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(datei.absolutePath, it) }
+                    var probe = 1
+                    while (m.outWidth / (probe * 2) >= 640) probe *= 2
+                    BitmapFactory.decodeFile(datei.absolutePath, BitmapFactory.Options().apply { inSampleSize = probe })?.asImageBitmapOderNull()
+                } }
                 val v = rendereSeite(s, breite.coerceAtLeast(1), hoehe.coerceAtLeast(1), 320f / breite.coerceAtLeast(1), bild)
                 File(ordner, sicher(name) + ".png").outputStream().use { v.compress(Bitmap.CompressFormat.PNG, 90, it) }
                 v.recycle()

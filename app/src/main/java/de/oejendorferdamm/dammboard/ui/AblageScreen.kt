@@ -217,9 +217,13 @@ fun AblageScreen(
                 LazyVerticalGrid(GridCells.Adaptive(230.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     items(eintraege, key = { it.datei.path }) { e ->
                         Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White).clickable { oeffnenFrage = e }.padding(10.dp)) {
-                            val vorschau = remember(e.vorschau.path, e.geaendert) { if (e.vorschau.exists()) BitmapFactory.decodeFile(e.vorschau.path) else null }
+                            // im Hintergrund laden – im Hauptfaden ruckelte die Liste auf alten Boards
+                            val vorschau by androidx.compose.runtime.produceState<android.graphics.Bitmap?>(null, e.vorschau.path, e.geaendert) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { if (e.vorschau.exists()) BitmapFactory.decodeFile(e.vorschau.path) else null }.getOrNull() }
+                            }
                             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(10.dp)).background(Color(0xFF2F4A3A)), contentAlignment = Alignment.Center) {
-                                if (vorschau != null) Image(vorschau.asImageBitmap(), contentDescription = "Vorschau", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                                val v = vorschau
+                                if (v != null) Image(v.asImageBitmap(), contentDescription = "Vorschau", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
                                 else Text("ohne Vorschau", color = Color.White, fontSize = 12.sp)
                             }
                             Spacer(Modifier.height(6.dp))
