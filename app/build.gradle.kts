@@ -10,6 +10,8 @@ android {
     compileSdk = 34
 
     defaultConfig {
+        // Test-Einstiege (Startparameter für die Emulator-Prüfung) – nur Debug und „pruefung“, nie im Release
+        buildConfigField("boolean", "TESTEINSTIEGE", "false")
         applicationId = "de.oejendorferdamm.dammboard"
         minSdk = 26
         targetSdk = 34
@@ -44,8 +46,10 @@ android {
             if (releaseKeystorePfad != null) signingConfig = signingConfigs.getByName("release")
         }
         // Wie Release (gleiche R8-Schrumpfung), aber mit Debug-Schlüssel und den Test-Einstiegen – für die Emulator-Prüfung
+        getByName("debug") { buildConfigField("boolean", "TESTEINSTIEGE", "true") }
         create("pruefung") {
             initWith(getByName("release"))
+            buildConfigField("boolean", "TESTEINSTIEGE", "true")
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
             ndk { abiFilters += listOf("x86_64", "x86") }

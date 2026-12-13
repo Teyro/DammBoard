@@ -218,7 +218,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
             override fun ordnerWaehlen() {
                 // Startet im bisher gewählten Ordner; die Testversion kann für den Emulator-Test einen vorgeben
                 val start = ordnerAktuell.value?.let { runCatching { android.provider.DocumentsContract.buildDocumentUriUsingTree(it, android.provider.DocumentsContract.getTreeDocumentId(it)) }.getOrNull() }
-                    ?: if (de.oejendorferdamm.dammboard.BuildConfig.DEBUG) TestStartordner.uri else null
+                    ?: if (de.oejendorferdamm.dammboard.BuildConfig.TESTEINSTIEGE) TestStartordner.uri else null
                 try { ordnerWahl.launch(start) } catch (e: Exception) { syncMeldung = "Auf diesem Board gibt es keine Ordnerauswahl." }
             }
 
@@ -612,7 +612,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
     }
     // Testversion: Ablage auf Wunsch gleich öffnen (Oberflächentest), dabei einmal ablegen, damit ein Fach zu sehen ist
     LaunchedEffect(TestStartordner.ablage.value) {
-        if (de.oejendorferdamm.dammboard.BuildConfig.DEBUG && TestStartordner.ablage.value) {
+        if (de.oejendorferdamm.dammboard.BuildConfig.TESTEINSTIEGE && TestStartordner.ablage.value) {
             TestStartordner.ablage.value = false
             ablegen(abschnittJetzt(), auchUnveraendert = true)
             bildschirm = Bildschirm.Ablage

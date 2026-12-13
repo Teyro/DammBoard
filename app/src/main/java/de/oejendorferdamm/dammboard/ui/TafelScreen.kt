@@ -264,7 +264,7 @@ fun TafelScreen(
                         } else {
                             wuerfelWarten = scope.launch {
                                 // Testversion: längeres Fenster – „adb input tap“ braucht im Emulator ~0,7 s pro Tipper
-                                delay(if (de.oejendorferdamm.dammboard.BuildConfig.DEBUG) 1500 else 450)
+                                delay(if (de.oejendorferdamm.dammboard.BuildConfig.TESTEINSTIEGE) 1500 else 450)
                                 wuerfelTipps = 0
                                 if (!zeigeKritzelVideo) {
                                     state.schliessePanel()
