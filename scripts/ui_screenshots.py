@@ -631,6 +631,11 @@ def ueberraschung_und_ordner():
         if tippe_mitte_von("Menü"):
             time.sleep(1.5)
             if tippe_text("Tafeln teilen"):
+                # seit 2.1 führt das in die Ablage; der gemeinsame Ordner steckt dort unter Einstellungen
+                time.sleep(2)
+                if tippe_text("Einstellungen"):
+                    time.sleep(1)
+                    tippe_text("Tafeln mit anderen Boards teilen …")
                 time.sleep(1.5)
                 break
             zurueck()
