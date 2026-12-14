@@ -61,7 +61,7 @@ jobs:
             adb shell input keyevent KEYCODE_HOME; sleep 2
             adb logcat -c || true
             python3 $(ls scripts/ui_*.py | head -1) || echo "Oberflächentest mit Fehler beendet" >> ergebnis/fehler.txt
-            adb logcat -d > ergebnis/logcat.txt
+            timeout 120 adb logcat -d > ergebnis/logcat.txt || echo "Emulator nicht mehr erreichbar" >> ergebnis/fehler.txt
       - name: Abstürze suchen
         run: |
           if grep -A3 "FATAL EXCEPTION" ergebnis/logcat.txt | grep -q "Process: de.oejendorferdamm"; then

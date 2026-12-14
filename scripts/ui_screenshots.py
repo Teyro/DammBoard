@@ -14,7 +14,7 @@ AUSGABE_ORDNER = "screenshots"
 
 
 def adb(*args, check=True):
-    return subprocess.run(["adb", *args], check=check, capture_output=True, text=True)
+    return subprocess.run(["adb", *args], check=check, capture_output=True, text=True, timeout=180)  # ohne Emulator wartet adb sonst ewig
 
 
 def laeuft_noch() -> bool:
@@ -285,8 +285,13 @@ def neue_funktionen(breite, hoehe):
         adb("shell", "input", "text", "Hallo%sKlasse%s2b")
         time.sleep(0.8)
         screenshot("21b_text_dialog.png")
+        # Tastatur verdeckt „Fertig“ – sonst landen alle weiteren Tipps als Buchstaben im Dialog
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(0.8)
         tippe_text("Fertig")
         time.sleep(1)
+        if "Text schreiben" in texte_sichtbar():
+            zurueck()
         screenshot("21c_stempel_text.png")
 
     # Lasso: Stempel auswählen, Leiste mit Kopieren/Duplizieren, duplizieren
@@ -1075,7 +1080,6 @@ def main():
         tippe_mitte_von("Spiel schließen")
         time.sleep(1)
 
-    dokumentenkamera(breite, hoehe)
     neue_funktionen(breite, hoehe)
     if not laeuft_noch():
         print("FEHLER: App ist bei den neuen Funktionen abgestürzt", file=sys.stderr)
@@ -1130,6 +1134,10 @@ def main():
 
     ueberraschung_und_ordner()
     kritzel_video()
+    # Kamera zuletzt: der Android-14-Emulator stürzt danach gern ab und nahm sonst alle folgenden Schritte mit
+    adb("shell", "am", "start", "-n", f"{PAKET}/.MainActivity")
+    time.sleep(2)
+    dokumentenkamera(breite, hoehe)
 
     if not laeuft_noch():
         print("FEHLER: App ist während der Bedienung abgestürzt", file=sys.stderr)
