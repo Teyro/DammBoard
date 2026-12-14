@@ -1,0 +1,2 @@
+Oberflächentest mit Fehler beendet
+Emulator nicht mehr erreichbar
