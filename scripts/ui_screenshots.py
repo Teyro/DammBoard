@@ -1152,6 +1152,7 @@ def main():
     ueberraschung_und_ordner()
     kritzel_video()
     # Kamera zuletzt: der Android-14-Emulator stürzt danach gern ab und nahm sonst alle folgenden Schritte mit
+    zurueck()  # das Kritzel-Easter-Egg lässt ohne Testvideo das Spiele-Menü offen
     adb("shell", "am", "start", "-n", f"{PAKET}/.MainActivity")
     time.sleep(2)
     dokumentenkamera(breite, hoehe)
