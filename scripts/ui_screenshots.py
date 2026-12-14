@@ -333,6 +333,17 @@ def neue_funktionen(breite, hoehe):
 
     # Extras: Helfer öffnen
     def extra(name, warten=1.0):
+        # seit 26.11 im Menü ☰: PDF unter „Als PDF speichern“, Arbeitsblatt unter „Öffnen …“ → Interner Speicher
+        if name in ("PDF", "Arbeitsblatt"):
+            if tippe_mitte_von("Menü"):
+                time.sleep(1.2)
+                if name == "PDF":
+                    tippe_text("Als PDF speichern")
+                elif tippe_text("Öffnen …"):
+                    time.sleep(1.5)
+                    tippe_text("Interner Speicher")
+                time.sleep(warten)
+            return
         # seit 2.0 unter dem Würfel (Spiele) statt in den Extras
         if name in ("Würfel", "Nachspuren", "Wörter raten"):
             if tippe_mitte_von("Spiele"):
@@ -474,8 +485,7 @@ def neue_funktionen(breite, hoehe):
     time.sleep(0.6)
     extra("Arbeitsblatt")
     screenshot("28a_arbeitsblatt_frage.png")
-    tippe_text("Vom Board oder USB-Stick")
-    time.sleep(3)
+    time.sleep(2)
     screenshot("28b_dateiauswahl.png")
     if not tippe_text("arbeitsblatt_test.pdf"):
         # Dateiauswahl zeigt erst "Zuletzt verwendet": Seitenmenü öffnen, dann Downloads
@@ -604,7 +614,9 @@ def ueberraschung_und_ordner():
     if tippe_text("Tafel") or tippe_mitte_von("Tafel"):
         time.sleep(2.5)  # Vorschauen laden im Hintergrund
         screenshot("32b_ablage_fach.png")
-    zurueck()
+    # Ablage ganz schließen (Zurück führt nur vom Fach in die Fächerübersicht)
+    if not tippe_mitte_von("Schließen"):
+        zurueck()
     time.sleep(1)
     adb("shell", "mkdir", "-p", "/sdcard/Documents/DammSync")
     # Testversion: Ordnerauswahl gleich in Documents/DammSync öffnen (der Wähler reagiert im
