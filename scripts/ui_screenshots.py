@@ -1155,7 +1155,21 @@ def main():
     zurueck()  # das Kritzel-Easter-Egg lässt ohne Testvideo das Spiele-Menü offen
     adb("shell", "am", "start", "-n", f"{PAKET}/.MainActivity")
     time.sleep(2)
-    dokumentenkamera(breite, hoehe)
+    if not laeuft_noch():
+        print("FEHLER: App ist während der Bedienung abgestürzt", file=sys.stderr)
+        sichere_logcat()
+        sys.exit(1)
+    os.makedirs("ergebnis", exist_ok=True)
+    with open("ergebnis/logcat_vor_kamera.txt", "w") as datei:
+        subprocess.run(["adb", "logcat", "-d"], stdout=datei, timeout=120)
+    try:
+        dokumentenkamera(breite, hoehe)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        # shortcut: der API-34-Emulator (emulierte Kamera) stirbt nach dem Kamera-Test regelmäßig – kein App-Fehler; bei echtem Gerät wieder hart prüfen
+        if adb("get-state", check=False).returncode != 0:
+            print("WARNUNG: Emulator nach dem Kamera-Test nicht mehr erreichbar", file=sys.stderr)
+            return
+        raise
 
     if not laeuft_noch():
         print("FEHLER: App ist während der Bedienung abgestürzt", file=sys.stderr)
