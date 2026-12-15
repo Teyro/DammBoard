@@ -397,7 +397,8 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                     when {
                         // erst ins Gedächtnis (übersteht Schließen, Neustart, Netzausfall), dann hochladen und auf dem Server prüfen
                         schule != null && nc.lese(app).an -> {
-                            de.oejendorferdamm.dammboard.data.Hochladeliste.einreihen(app, board, fach, datum.toString(), stunde, nc.rendern(app, seiten, b, h))
+                            val voll = nc.mitInhalt(seiten)
+                            if (voll.isNotEmpty()) de.oejendorferdamm.dammboard.data.Hochladeliste.einreihen(app, board, fach, datum.toString(), stunde, nc.rendern(app, voll, b, h))
                             nc.abarbeiten(app) == 0
                         }
                         nc.lese(app).bereit -> nc.hochladen(app, datei, board, fach).isSuccess
@@ -432,7 +433,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                     // Klasse = Name des Ablage-Ordners (z. B. „2A“). Vorhandene Stunden werden nie überschrieben.
                     val ausDammTable = de.oejendorferdamm.dammboard.data.Stundenplan.heute(app)
                     try { de.oejendorferdamm.dammboard.data.Klassenplaene.aktualisieren(app, schulPasswort) } catch (_: Exception) {}
-                    try { de.oejendorferdamm.dammboard.data.Klassenplaene.untisAktualisieren(app, schulPasswort.ifBlank { de.oejendorferdamm.dammboard.data.Nextcloud.schule(app, ablageOrdnerAktuell.value)?.schulOrdner.orEmpty() }) } catch (_: Exception) {}
+                    try { de.oejendorferdamm.dammboard.data.Nextcloud.schule(app, ablageOrdnerAktuell.value).let { s -> de.oejendorferdamm.dammboard.data.Klassenplaene.untisAktualisieren(app, schulPasswort.ifBlank { s?.schulOrdner.orEmpty() }, s) } } catch (_: Exception) {}
                     try { de.oejendorferdamm.dammboard.data.Nextcloud.ausSchulOrdner(app, schulPasswort) } catch (_: Exception) {}
                     // ganz ohne Plan: Stundenraster der Schule – abgelegt wird trotzdem zu jedem Stundenende (Fach „Tafel“)
                     de.oejendorferdamm.dammboard.data.Klassenplaene.ergaenzen(ausDammTable, de.oejendorferdamm.dammboard.data.Klassenplaene.tag(app, ablageOrdnerAktuell.value))

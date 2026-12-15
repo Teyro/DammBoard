@@ -54,6 +54,36 @@ class NextcloudSchuleTest {
         assertEquals(null, Nextcloud.fachOrdner("Tafel", da + "Tafel")) // ohne laufende Stunde: kein Ordner „Tafel“ (→ „Unsortiert“)
     }
 
+    /** Gemeinsamer Datenordner auf dem Schulserver */
+    @Test
+    fun datenordner() {
+        val alt = Nextcloud.schuleAus(json, "")!!
+        assertEquals("DammBoard/.zwischen", alt.zwischen)
+        assertEquals("https://nc.example/remote.php/dav/files/clevertouch", alt.zugang().serverUrl)
+        val neu = json.replace("\"benutzer\":\"clevertouch\",\"pfad\":\"cleverTouch/{fach}/Klasse {klasse}\"",
+            "\"benutzer\":\"a@b.de\",\"benutzerId\":\"12-ab\",\"wurzel\":\"/NAS/cleverTouch/App Daten/\"")
+        val s = Nextcloud.schuleAus(neu, "")!!
+        assertEquals("NAS/cleverTouch/App Daten/DammBoard/.zwischen", s.zwischen)
+        assertEquals("NAS/cleverTouch/{fach}/Klasse {klasse}", s.pfad) // Fächer liegen neben dem Datenordner
+        assertEquals("https://nc.example/remote.php/dav/files/12-ab", s.zugang().serverUrl)
+        assertEquals("a@b.de", s.zugang().benutzername)
+        assertEquals("https://nc.example/remote.php/dav/files/12-ab", Nextcloud.hausZugangAus(neu, 1, "")!!.second.serverUrl)
+        assertEquals(listOf("Deutsch"), Nextcloud.fachOrdnerAus(listOf("App Daten", "Deutsch", "Unsortiert")))
+    }
+
+    @Test
+    fun zwischenNameBleibtGleich() {
+        val a = de.oejendorferdamm.dammboard.data.Hochladeliste.Auftrag("x", "2b", "Deutsch", "2026-12-15", 1, 2, angelegt = 42)
+        assertEquals("upload-42-1.png", Nextcloud.zwischenName(a, 1))
+        assertEquals("upload-42-1.png", Nextcloud.zwischenName(a.copy(versuche = 3), 1)) // neuer Versuch überschreibt den alten Rest
+    }
+
+    @Test
+    fun leereSeitenNichtHochladen() {
+        val leer = de.oejendorferdamm.dammboard.model.SeitenAbbild(emptyList(), de.oejendorferdamm.dammboard.model.HintergrundStil(androidx.compose.ui.graphics.Color.Green), false, null)
+        assertEquals(listOf(leer.copy(bild = "blatt.png")), Nextcloud.mitInhalt(listOf(leer, leer.copy(bild = "blatt.png"))))
+    }
+
     @Test
     fun vorschauZeitfenster() {
         val d = java.time.LocalDate.of(2026, 11, 13)

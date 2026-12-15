@@ -34,15 +34,18 @@ object Klassenplaene {
     const val UNTIS = "untis-plan.json"
     private fun untisCache(context: Context) = File(context.filesDir, UNTIS)
 
-    /** Untis-Sicherung holen (höchstens alle 6 Stunden) – liegt neben „DammBoard“ im Schul-Ordner */
-    suspend fun untisAktualisieren(context: Context, schulPasswort: String): Boolean {
-        if (schulPasswort.isBlank()) return false
+    /** Untis-Sicherung holen (höchstens alle 6 Stunden) – aus dem Datenordner [schule], sonst neben „DammBoard“ im Schul-Ordner */
+    suspend fun untisAktualisieren(context: Context, schulPasswort: String, schule: Nextcloud.Schule? = null): Boolean {
+        val neu = schule?.takeIf { it.wurzel.isNotBlank() }
+        if (schulPasswort.isBlank() && neu == null) return false
         val f = untisCache(context)
         if (f.exists() && System.currentTimeMillis() - f.lastModified() < 6 * 60 * 60_000L) return false
-        val z = SchulOrdner.zugang(schulPasswort)
-        val wurzel = z.copy(serverUrl = z.serverUrl.substringBeforeLast("/DammBoard"))
-        val text = IServClient(wurzel).herunterladen("Untis/$UNTIS").getOrNull()?.toString(Charsets.UTF_8) ?: return false
-        if (runCatching { JSONObject(text).getJSONObject("plaene") }.isFailure) return false
+        fun brauchbar(b: ByteArray?) = b?.toString(Charsets.UTF_8)?.takeIf { t -> runCatching { JSONObject(t).getJSONObject("plaene") }.isSuccess }
+        val text = neu?.let { brauchbar(IServClient(it.zugang()).herunterladen("${it.wurzel}/Untis/$UNTIS").getOrNull()) }
+            ?: schulPasswort.ifBlank { null }?.let { pw ->
+                val z = SchulOrdner.zugang(pw)
+                brauchbar(IServClient(z.copy(serverUrl = z.serverUrl.substringBeforeLast("/DammBoard"))).herunterladen("Untis/$UNTIS").getOrNull())
+            } ?: return false
         f.writeText(text)
         return true
     }
