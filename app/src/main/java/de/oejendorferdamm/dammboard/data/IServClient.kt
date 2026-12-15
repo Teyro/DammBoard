@@ -108,11 +108,14 @@ class IServClient(private val zugang: IServZugang) {
         } catch (e: Exception) { Result.failure(e) }
     }
 
+    /** Datei löschen; „gibt es nicht (mehr)“ ist kein Fehler */
     suspend fun loeschen(pfad: String, name: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val anfrage = Request.Builder().url(adresse(pfad, name))
                 .header("Authorization", Credentials.basic(zugang.benutzername, zugang.passwort)).delete().build()
-            iservHttp.newCall(anfrage).execute().use { Result.success(Unit) }
+            iservHttp.newCall(anfrage).execute().use { a ->
+                if (a.isSuccessful || a.code == 404) Result.success(Unit) else Result.failure(IOException("Löschen fehlgeschlagen: HTTP ${a.code}"))
+            }
         } catch (e: Exception) { Result.failure(e) }
     }
 

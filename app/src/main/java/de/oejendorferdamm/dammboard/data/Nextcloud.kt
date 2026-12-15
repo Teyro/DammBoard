@@ -20,6 +20,8 @@ object Nextcloud {
     const val VERSTECKT = ".nextcloud.json"
     /** Normaler Ordner der Nextcloud, über den hochgeladen wird (siehe seiteHochladen) */
     const val ZWISCHEN = "DammBoard/.zwischen"
+    /** Gemeinsamer Datenordner der Damm-Apps – liegt neben den Fächern in „cleverTouch“, ist aber keins */
+    const val APP_DATEN = "App Daten"
 
     data class Konfig(val server: String, val benutzer: String, val passwort: String, val ordner: String, val an: Boolean) {
         val bereit get() = an && server.isNotBlank() && benutzer.isNotBlank() && passwort.isNotBlank()
@@ -58,8 +60,20 @@ object Nextcloud {
 
     // ---------------------------------------------------------------- Zugänge der Schule über DammTable
 
-    /** Zugänge der Schule (Nextcloud je Haus) und Klasse dieses Boards – aus DammTable (nur mit demselben Signaturschlüssel) */
-    data class Schule(val server: String, val benutzer: String, val passwort: String, val pfad: String, val klasse: String, val schulOrdner: String = "")
+    /**
+     * Zugänge der Schule (Nextcloud je Haus) und Klasse dieses Boards – aus DammTable (nur mit demselben Signaturschlüssel).
+     * [id] = Benutzer im WebDAV-Pfad (bei Schuldock eine interne ID, nicht die E-Mail), [wurzel] = gemeinsamer Datenordner
+     * („NAS/cleverTouch/App Daten“); leer = alte Ablage im Hauptordner.
+     */
+    data class Schule(val server: String, val benutzer: String, val passwort: String, val pfad: String, val klasse: String, val schulOrdner: String = "",
+                      val id: String = benutzer, val wurzel: String = "") {
+        fun zugang() = IServZugang(davAdresse(server, id), benutzer, passwort)
+        /** Zwischenlager fürs Hochladen: im Datenordner, sonst wie bisher im Hauptordner */
+        val zwischen get() = if (wurzel.isBlank()) ZWISCHEN else "$wurzel/$ZWISCHEN"
+    }
+
+    /** Benutzer im WebDAV-Pfad: „benutzerId“, sonst der Anmeldename */
+    private fun pfadBenutzer(nc: JSONObject) = nc.optString("benutzerId").ifBlank { nc.optString("benutzer") }
 
     /** Haus nach Jahrgang: die erste Ziffer der Klasse („4c“ → 4) */
     fun schuleAus(json: String, klasseErsatz: String): Schule? = try {
@@ -71,7 +85,11 @@ object Nextcloud {
         val passwort = (0 until (haeuser?.length() ?: 0)).map { haeuser!!.getJSONObject(it) }.firstOrNull { h ->
             val j = h.optJSONArray("jahrgaenge"); stufe != null && (0 until (j?.length() ?: 0)).any { j!!.optInt(it, -1) == stufe }
         }?.optString("passwort").orEmpty()
-        val s = Schule(nc.optString("server"), nc.optString("benutzer"), passwort, nc.optString("pfad").ifBlank { "cleverTouch/{fach}/Klasse {klasse}" }, klasse, o.optString("schulOrdner"))
+        val wurzel = nc.optString("wurzel").trim().trim('/')
+        // ohne eigenes Muster: die Fächer liegen neben dem Datenordner
+        val basis = wurzel.substringBeforeLast('/', "").ifBlank { "cleverTouch" }
+        val s = Schule(nc.optString("server"), nc.optString("benutzer"), passwort, nc.optString("pfad").ifBlank { "$basis/{fach}/Klasse {klasse}" }, klasse, o.optString("schulOrdner"),
+            pfadBenutzer(nc), wurzel)
         if (s.server.isBlank() || s.benutzer.isBlank() || s.passwort.isBlank() || klasse.isBlank()) null else s
     } catch (_: Exception) { null }
 
@@ -91,7 +109,7 @@ object Nextcloud {
             val j = e.optJSONArray("jahrgaenge"); jg != null && (0 until (j?.length() ?: 0)).any { j!!.optInt(it, -1) in jg }
         }?.optString("passwort").orEmpty()
         if (h == null || pw.isBlank() || nc.optString("server").isBlank()) null
-        else h to IServZugang(davAdresse(nc.optString("server"), nc.optString("benutzer")), nc.optString("benutzer"), pw)
+        else h to IServZugang(davAdresse(nc.optString("server"), pfadBenutzer(nc)), nc.optString("benutzer"), pw)
     } catch (_: Exception) { null }
 
     fun hausZugang(context: Context, haus: Int?, klasseErsatz: String): Pair<Int, IServZugang>? = try {
@@ -134,11 +152,17 @@ object Nextcloud {
     /** Ohne passendes Fach (Pause, ohne Stundenplan, unbekanntes Fach): dieser Ordner – so geht nichts verloren */
     const val UNSORTIERT = "Unsortiert"
 
+    /** Ordner, die als Fach infrage kommen – nicht „Unsortiert“ und nicht der Datenordner der Apps */
+    fun fachOrdnerAus(vorhanden: List<String>) = vorhanden.filterNot { n -> listOf(UNSORTIERT, APP_DATEN).any { it.equals(n, ignoreCase = true) } }
+
+    /** Seiten, auf denen etwas ist: leere (nur Hintergrund) gehören nicht in die Nextcloud */
+    fun mitInhalt(seiten: List<de.oejendorferdamm.dammboard.model.SeitenAbbild>) = seiten.filter { it.items.isNotEmpty() || it.bild != null }
+
     /** „cleverTouch/{fach}/Klasse {klasse}“ → Pfad; ohne passenden Fach-Ordner „cleverTouch/Unsortiert/Klasse 2b“ */
     suspend fun zielPfad(c: IServClient, muster: String, fach: String, klasse: String, ersatzFach: String? = null): String {
         val ordner = if (muster.contains("{fach}")) {
             val vorhanden = c.liste(muster.substringBefore("{fach}").trim('/')).getOrNull()?.filter { it.istOrdner }?.map { it.name.trimEnd('/') } ?: emptyList()
-            val wahl = vorhanden.filterNot { it.equals(UNSORTIERT, ignoreCase = true) }
+            val wahl = fachOrdnerAus(vorhanden)
             // Fach aus DammTable; passt es zu keinem Ordner (oder ist es „Tafel“/„Fach“), das Fach laut Untis-Sicherung –
             // gibt es dafür noch keinen Ordner, wird er mit dem Namen aus Untis angelegt (sprechende Ordner statt „Unsortiert“)
             fachOrdner(fach, wahl) ?: ersatzFach?.let { fachOrdner(it, wahl) ?: Ablage.sicher(it).takeIf { n -> n.isNotBlank() } } ?: UNSORTIERT
@@ -166,6 +190,9 @@ object Nextcloud {
     /** Dateiname auf dem Server: „2026-11-12 3. Std.png“ (mehrere Seiten: „… Seite 2.png“) */
     fun dateiname(a: Hochladeliste.Auftrag, i: Int) = a.datum + (a.stunde?.let { " $it. Std" } ?: "") + (if (a.seiten > 1) " Seite ${i + 1}" else "") + ".png"
 
+    /** Name im Zwischenlager: je Auftrag und Seite immer derselbe – ein neuer Versuch überschreibt den Rest des alten, statt sich anzusammeln */
+    fun zwischenName(a: Hochladeliste.Auftrag, i: Int) = "upload-${a.angelegt}-$i.png"
+
     /** Zweimal versuchen (kurze Netzaussetzer im Schul-WLAN) */
     private suspend fun <T> zweimal(f: suspend () -> Result<T>): Result<T> = f().let { if (it.isSuccess) it else { kotlinx.coroutines.delay(3_000); f() } }
 
@@ -175,20 +202,21 @@ object Nextcloud {
      * „Unsortiert“ geladen, sondern später erneut versucht.
      */
     suspend fun seiteHochladen(context: Context, s: Schule, a: Hochladeliste.Auftrag, i: Int, png: ByteArray): Result<Unit> {
-        val c = IServClient(IServZugang(davAdresse(s.server, s.benutzer), s.benutzer, s.passwort))
+        val c = IServClient(s.zugang())
         val datum = runCatching { java.time.LocalDate.parse(a.datum) }.getOrDefault(java.time.LocalDate.now())
         // Untis-Sicherung bereithalten – mit dem Schul-Ordner-Passwort aus DammTable, falls am Board keins eingetragen ist
-        if (s.schulOrdner.isNotBlank()) runCatching { Klassenplaene.untisAktualisieren(context, s.schulOrdner) }
+        runCatching { Klassenplaene.untisAktualisieren(context, s.schulOrdner, s) }
         if (s.pfad.contains("{fach}")) zweimal { c.liste(s.pfad.substringBefore("{fach}").trim('/')) }.onFailure { return Result.failure(it) }
         val pfad = zielPfad(c, s.pfad, a.fach, s.klasse, Klassenplaene.untisFach(context, s.klasse, datum, a.stunde)) + "/" + wochenOrdner(datum)
         zweimal { c.ordnerAnlegen(pfad) }.onFailure { return Result.failure(it) }
         val ziel = dateiname(a, i)
         // „cleverTouch“ ist bei der Schule ein eingebundener Schuldock-Ordner: direktes Hochladen scheitert dort
         // (Zwischendatei .part wird abgelehnt) – deshalb erst in einen normalen Ordner, dann hineinverschieben
-        val tmp = "upload-" + System.currentTimeMillis() + "-" + i + ".png"
-        zweimal { c.ordnerAnlegen(ZWISCHEN) }
-        zweimal { c.hochladen(ZWISCHEN, tmp, png, "image/png") }.onFailure { return Result.failure(it) }
-        zweimal { c.verschieben(ZWISCHEN, tmp, pfad, ziel) }.onFailure { c.loeschen(ZWISCHEN, tmp); return Result.failure(it) }
+        val tmp = zwischenName(a, i)
+        zweimal { c.ordnerAnlegen(s.zwischen) }
+        zweimal { c.hochladen(s.zwischen, tmp, png, "image/png") }.onFailure { return Result.failure(it) }
+        // Scheitert es, bleibt der Auftrag auf dem Board und wird wiederholt – der Rest im Zwischenlager kann weg
+        zweimal { c.verschieben(s.zwischen, tmp, pfad, ziel) }.onFailure { c.loeschen(s.zwischen, tmp); return Result.failure(it) }
         // Vergleich mit dem Server: Datei da und gleich groß? (Größe unbekannt = da genügt)
         val da = zweimal { c.liste(pfad) }.getOrNull()?.firstOrNull { it.name.trimEnd('/') == ziel }
             ?: return Result.failure(java.io.IOException("„$ziel“ fehlt nach dem Hochladen auf dem Server"))
