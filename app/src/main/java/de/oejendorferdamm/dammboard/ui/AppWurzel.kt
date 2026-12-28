@@ -140,8 +140,9 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
     /** Eigene Änderungen noch nicht im Ordner (letzter Versuch gescheitert) */
     var syncAusstehend by remember { mutableStateOf(false) }
 
-    /** Eigene Änderungen in die verbundene Datei schreiben (hat ein anderes Board sie inzwischen geändert: als Kopie). */
-    suspend fun syncSchreiben() = syncSperre.withLock {
+    /** Eigene Änderungen in die verbundene Datei schreiben (hat ein anderes Board sie inzwischen geändert: als Kopie).
+     *  Nicht abbrechbar: malt jemand während des Schreibens weiter, ginge sonst der neue Stand verloren – und die eigene Datei gälte als fremde. */
+    suspend fun syncSchreiben() = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { syncSperre.withLock {
         val v = tafelState.verbundeneTafel ?: return@withLock
         val baum = ordnerAktuell.value ?: return@withLock
         val signatur = tafelState.syncSignatur()
@@ -172,10 +173,10 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
             de.oejendorferdamm.dammboard.data.SyncProtokoll.eintragen(app, "Speichern", false,
                 if (e is kotlinx.coroutines.TimeoutCancellationException) "Ordner antwortet nicht (Zeitüberschreitung)" else (e.message ?: e.javaClass.simpleName))
         }
-    }
+    } }
 
     /** Geänderte Fassung von einem anderen Board holen – nur wenn hier seit dem letzten Abgleich nichts geändert wurde. */
-    suspend fun syncPruefen() = syncSperre.withLock {
+    suspend fun syncPruefen() = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { syncSperre.withLock {
         val v = tafelState.verbundeneTafel ?: return@withLock
         val app = context.applicationContext
         try { kotlinx.coroutines.withTimeout(SYNC_FRIST_MS) {
@@ -189,7 +190,9 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
                 return@withTimeout
             }
             if (dort > v.stand + 2000 && tafelState.syncSignatur() == v.signatur) {
-                val (seiten, aktiv) = OrdnerSync.oeffne(app, uri, ::naechsteId)
+                val (seiten, _) = OrdnerSync.oeffne(app, uri, ::naechsteId)
+                // während des Ladens weitergemalt oder getrennt: nichts ersetzen
+                if (tafelState.syncSignatur() != v.signatur || tafelState.verbundeneTafel != v) return@withTimeout
                 // die gerade offene Seite bleibt offen (falls es sie noch gibt)
                 tafelState.seitenErsetzen(seiten, tafelState.aktiveSeite.coerceIn(0, seiten.lastIndex))
                 verbindungMerken(v.copy(stand = dort, signatur = tafelState.syncSignatur()))
@@ -200,7 +203,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
             de.oejendorferdamm.dammboard.data.SyncProtokoll.eintragen(app, "Prüfen", false,
                 if (e is kotlinx.coroutines.TimeoutCancellationException) "Ordner antwortet nicht (Zeitüberschreitung)" else (e.message ?: e.javaClass.simpleName))
         }
-    }
+    } }
 
     val ordnerWahl = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { baum ->
         if (baum != null) {
@@ -643,8 +646,7 @@ fun AppWurzel(onAppSchliessen: () -> Unit) {
     LaunchedEffect(Unit) {
         val vorher = speicher.zuletztGestarteteVersion.first()
         if (vorher != BuildConfig.VERSION_NAME) {
-            neuigkeiten = "DammBoard ${BuildConfig.VERSION_NAME} ist installiert – Einstellungen neu gegliedert (Übersicht mit Bereichen, ✕ immer oben rechts). " +
-                "Den Kamera-Knopf kannst du unter Einstellungen → Darstellung ausblenden."
+            neuigkeiten = "DammBoard ${BuildConfig.VERSION_NAME} ist installiert."
             speicher.speichereZuletztGestarteteVersion(BuildConfig.VERSION_NAME)
         }
     }

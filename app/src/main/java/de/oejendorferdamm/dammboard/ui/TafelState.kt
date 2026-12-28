@@ -140,7 +140,7 @@ class TafelState(hintergrundStart: HintergrundStil = HintergrundStil(TafelGruen)
     var lassoPfad by mutableStateOf<List<Offset>?>(null)
     var auswahlRechteck by mutableStateOf<Pair<Offset, Offset>?>(null)
 
-/** Bild (z. B. von der Dokumentenkamera) groß und mittig auf die aktuelle Seite legen, ausgewählt – mit dem
+    /** Bild (z. B. von der Dokumentenkamera) groß und mittig auf die aktuelle Seite legen, ausgewählt – mit dem
      *  Auswahl-Werkzeug lässt es sich gleich verschieben und an der Ecke größer/kleiner ziehen. */
     fun bildEinfuegen(datei: String, bildBreite: Int, bildHoehe: Int) {
         if (bildBreite <= 0 || bildHoehe <= 0) return
@@ -272,12 +272,12 @@ class TafelState(hintergrundStart: HintergrundStil = HintergrundStil(TafelGruen)
         if (aktiveSeite < seiten.lastIndex) aktiveSeite += 1
     }
 
-    /** Kleines Easter Egg für aufmerksame Kolleg:innen: 5x schnell hintereinander auf den
-     *  Stift getippt legt eine neue Seite mit dem Namens-Wortspiel an. Ganz normale Seite
-     *  danach – über den Papierkorb oder Rückgängig genauso wieder loszuwerden wie alles andere. */
     /** Easter Eggs erlaubt? (Einstellungen → Erweitert, standardmäßig aus) */
     var ueberraschungenAn by mutableStateOf(false)
 
+    /** Kleines Easter Egg für aufmerksame Kolleg:innen: 5x schnell hintereinander auf den
+     *  Stift getippt legt eine neue Seite mit dem Namens-Wortspiel an. Ganz normale Seite
+     *  danach – über den Papierkorb oder Rückgängig genauso wieder loszuwerden wie alles andere. */
     fun loeseStiftEasterEggAus() {
         if (!ueberraschungenAn) return
         neueSeite()
