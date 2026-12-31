@@ -243,7 +243,7 @@ fun DokumentKamera(onAufDieTafel: (datei: String, breite: Int, hoehe: Int) -> Un
           if (still != null && zuschnitt != null) {
             // Zuschneiden: Ecken ziehen, dann übernehmen (zieht das Bild auch gerade)
             KameraKnopf("✕", "Abbrechen") { zuschnitt = null }
-            KameraKnopf("🪄", "Blatt suchen") {
+            KameraKnopf("✨", "Blatt suchen") {
                 scope.launch {
                     val e = withContext(Dispatchers.Default) { try { BlattErkennung.finde(still) } catch (_: Exception) { null } }
                     if (e != null) zuschnitt = e else hinweis = "Kein Blatt erkannt – bitte die Ecken von Hand ziehen."
@@ -284,7 +284,7 @@ fun DokumentKamera(onAufDieTafel: (datei: String, breite: Int, hoehe: Int) -> Un
                     )
                 }
                 // Zauberstab: Blatt finden, ausschneiden, gerade ziehen (nahe A4 → genau A4)
-                KameraKnopf("🪄", "Zauberstab") {
+                KameraKnopf("✨", "Zauberstab") {
                     scope.launch {
                         val neu = withContext(Dispatchers.Default) {
                             try { BlattErkennung.finde(still)?.let { BlattErkennung.geradeZiehen(still, it) } } catch (_: Exception) { null }

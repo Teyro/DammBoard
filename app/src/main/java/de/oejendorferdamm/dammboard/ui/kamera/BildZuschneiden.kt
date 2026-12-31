@@ -73,7 +73,7 @@ fun BildZuschneiden(datei: String, onFertig: (neueDatei: String, breite: Int, ho
                 val alt = b ?: return@KameraKnopf
                 scope.launch { val neu = withContext(Dispatchers.Default) { BlattErkennung.drehe(alt) }; bild = neu; ecken = rahmen(neu) }
             }
-            KameraKnopf("🪄", "Blatt suchen", aktiv = b != null && !arbeitet) {
+            KameraKnopf("✨", "Blatt suchen", aktiv = b != null && !arbeitet) {
                 val alt = b ?: return@KameraKnopf
                 scope.launch {
                     val f = withContext(Dispatchers.Default) { runCatching { BlattErkennung.finde(alt) }.getOrNull() }
