@@ -61,6 +61,10 @@ jobs:
             adb shell input keyevent KEYCODE_HOME; sleep 2
             adb logcat -c || true
             python3 $(ls scripts/ui_*.py | head -1) || echo "Oberflächentest mit Fehler beendet" >> ergebnis/fehler.txt
+            adb shell am force-stop de.oejendorferdamm.dammboard; adb shell monkey -p de.oejendorferdamm.dammboard -c android.intent.category.LAUNCHER 1
+            for i in $(seq 15); do adb shell dumpsys activity providers | awk '/^ *[*] ContentProviderRecord/{d=/FontsProvider/} d && /de.oejendorferdamm.dammboard\//{print "SCHRIFTDIENST", $0}'; sleep 0.7; done | sort -u | tee -a ergebnis/schriftdienst.txt
+            adb shell pidof de.oejendorferdamm.dammboard || echo "App läuft bei der Schriftdienst-Prüfung nicht" >> ergebnis/schriftdienst.txt
+            if grep . ergebnis/schriftdienst.txt; then cat ergebnis/schriftdienst.txt >> ergebnis/fehler.txt; fi
             timeout 120 adb logcat -d > ergebnis/logcat.txt || { echo "Emulator am Ende nicht mehr erreichbar – Logcat bis vor der Kamera" >> ergebnis/hinweise.txt; cp ergebnis/logcat_vor_kamera.txt ergebnis/logcat.txt 2>/dev/null || echo "Emulator nicht mehr erreichbar" >> ergebnis/fehler.txt; }
       - name: Abstürze suchen
         run: |
