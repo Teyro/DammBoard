@@ -1,8 +1,0 @@
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +1s227ms
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +1s944ms
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +2s660ms
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +3s375ms
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +4s804ms
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +4s89ms
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +509ms
-SCHRIFTDIENST       -> 13620:de.oejendorferdamm.dammboard/u0a192 s0/2 u1/3 +5s519ms
