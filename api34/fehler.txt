@@ -1,2 +1,3 @@
 Oberflächentest mit Fehler beendet
+App läuft bei der Schriftdienst-Prüfung nicht
 Emulator nicht mehr erreichbar
