@@ -202,18 +202,19 @@ fun KritzelVideo(bewegt: Boolean, videoOrdner: Uri?, onFertig: () -> Unit) {
         var kh = kb / seitenverhaeltnis
         if (kh > hPx * 0.62f) { kh = hPx * 0.62f; kb = kh * seitenverhaeltnis }
         val rand = minOf(kb, kh) * 0.07f
-        val dx = if (bewegt) sin(zeit * 0.55f) * bPx * 0.13f + sin(zeit * 1.7f) * bPx * 0.012f else 0f
-        val dy = if (bewegt) cos(zeit * 0.73f) * hPx * 0.08f else 0f
-        val drehung = if (bewegt) sin(zeit * 1.25f) * 3.5f else -1.5f
+        // „zeit“ erst beim Platzieren/Zeichnen lesen (Funktionen), sonst wird jedes Bild alles neu aufgebaut
+        fun dx() = if (bewegt) sin(zeit * 0.55f) * bPx * 0.13f + sin(zeit * 1.7f) * bPx * 0.012f else 0f
+        fun dy() = if (bewegt) cos(zeit * 0.73f) * hPx * 0.08f else 0f
+        fun drehung() = if (bewegt) sin(zeit * 1.25f) * 3.5f else -1.5f
         val pfade = remember(kb, kh, rand) { kritzelRahmen(kb + 2 * rand, kh + 2 * rand, rand * 0.5f) }
-        val links = (bPx - kb) / 2f + dx
-        val oben = (hPx - kh) / 2f + dy
+        val links = (bPx - kb) / 2f
+        val oben = (hPx - kh) / 2f
 
         Box(
             Modifier
-                .offset { IntOffset((links - rand).roundToInt(), (oben - rand).roundToInt()) }
+                .offset { IntOffset((links + dx() - rand).roundToInt(), (oben + dy() - rand).roundToInt()) }
                 .size(with(dichte) { (kb + 2 * rand).toDp() }, with(dichte) { (kh + 2 * rand).toDp() })
-                .graphicsLayer { rotationZ = drehung }
+                .graphicsLayer { rotationZ = drehung() }
         ) {
             // Herausgerissenes Papier
             if (phase != KritzelPhase.KRITZELN) {
